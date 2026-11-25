@@ -16,3 +16,13 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
   `git worktree add .worktrees/<name> -b <branch>` only when no native tool
   exists.
 - Do not create worktrees outside the project directory.
+
+## Artifacts
+
+- Work product — data you downloaded, a tool you patched, a report you
+  generated — belongs in the workspace, in the directory its producer uses
+  (`.gh-issues/`, `.envs/bin/`) or one named for it. That is what survives the
+  session and what the user comes back to.
+- Scratch you will delete before you reply — a one-shot probe, a throwaway
+  copy — can go in the harness's temp directory.
+- Name the artifact path in your final message.
