@@ -30,6 +30,14 @@ The environment lives at its runtime's **conventional workspace-local path** —
 | Ruby | `vendor/bundle` | — |
 | Conda | `.envs/conda` (no conventional path) | — |
 
+## Modified tools
+
+Patching a third-party tool to make it work produces a fork, not a scratch file. If the tool
+is maintained in a repo you own, fix it there. Otherwise keep the modified copy at
+`.envs/bin/<tool>`, and record the upstream version and the reason for the patch where the
+project will find them. A patched copy that exists only in a temp directory is gone before
+anyone can review it, and the same failure gets rediscovered on the next run.
+
 ## Python (uv)
 
 `uv` manages Python environments; don't create one by hand.
@@ -59,5 +67,7 @@ Set variables per command, since shell state doesn't persist: `UV_CACHE_DIR=.env
 - `poetry` or `pipx` for new work → `uv`, unless the project already uses them.
 - `npm install -g` → install into the project `node_modules/`; `npx` is fine when it uses the harness's shared cache, otherwise set `npm_config_cache`.
 - Installed state outside the workspace: `~/.local/bin`, `~/.local/share/uv/{python,tools}`, or system site-packages.
+- A locally patched copy of an installed tool kept outside the workspace, or a patch that only
+  exists in a temp directory.
 - Two environments in one workspace (a `.venv` next to `.envs/venv`) — keep the conventional one.
 - Two different workspaces sharing one environment — environments are per-workspace.

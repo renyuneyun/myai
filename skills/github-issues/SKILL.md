@@ -36,6 +36,13 @@ prefer `GITHUB_TOKEN` for anything beyond a one-off — it also unlocks private 
 Re-runs are conditional (ETag), so unchanged pages cost no bandwidth; unauthenticated
 304s still consume quota.
 
+Pass `-o DIR` when the dumps are research you intend to keep, and report the path you used.
+`DIR` must be gitignored — the script warns when it is not.
+
+For fresh text after an edit, or to reclaim space, delete `<outdir>/.cache/OWNER-REPO-N/`
+and re-run. Never hand-write into that cache: a page written by hand has no ETag, so
+re-runs break.
+
 ## Read
 
 1. Start with the header block: stream counts, date span, most active participants.

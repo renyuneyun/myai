@@ -55,18 +55,32 @@ mkdir -m 700 -p "$outdir"
 tmp=$(mktemp -d "$outdir/.issue-md.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
+# Dumps contain usernames and private threads. Warn rather than stay silent when -o
+# points somewhere git would happily commit: the default .gh-issues is safe only if
+# the caller actually ignored it.
+outdir_abs=$(CDPATH= cd -- "$outdir" && pwd -P)
+if git -C "$outdir_abs" rev-parse --is-inside-work-tree >/dev/null 2>&1 &&
+   ! git -C "$outdir_abs" check-ignore -q "$outdir_abs"; then
+  printf 'issue-md: warning: %s is not gitignored — add it to .gitignore before committing\n' "$outdir" >&2
+fi
+
 req=0 cached=0 remaining="?"
 
 # fetch_json URL DEST ETAGFILE — conditional GET; keeps DEST when the server says 304
 fetch_json() {
-  local url=$1 dest=$2 etagf=$3 code hdr=() r
+  local url=$1 dest=$2 etagf=$3 code hdr=() r cstatus=0
   req=$((req + 1))
   if [ -s "$etagf" ] && [ -s "$dest" ]; then
     hdr=(-H "If-None-Match: $(cat "$etagf")")
   fi
-  if ! code=$(curl -sSL --compressed -m 90 -D "$tmp/hdr" -o "$tmp/resp" -w '%{http_code}' \
-      "${auth[@]}" -H "Accept: application/vnd.github+json" "${hdr[@]}" "$url"); then
-    echo "issue-md: network error fetching $url" >&2
+  # bash 3.2 (macOS /bin/bash) treats an empty array expansion as unbound under
+  # set -u; this idiom expands to zero words instead.
+  code=$(curl -sSL --compressed -m 90 -D "$tmp/hdr" -o "$tmp/resp" -w '%{http_code}' \
+      "${auth[@]+"${auth[@]}"}" -H "Accept: application/vnd.github+json" \
+      "${hdr[@]+"${hdr[@]}"}" "$url") || cstatus=$?
+  if [ "$cstatus" -ne 0 ]; then
+    # curl's own diagnostic is already on stderr (-S); report the command, not a guess.
+    echo "issue-md: curl failed (exit $cstatus) fetching $url" >&2
     return 1
   fi
   case $code in
