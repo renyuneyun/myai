@@ -231,17 +231,22 @@ def extract_cells(path, gap=8):
 
 
 # ------------------------------------------------------------- compose ----
-def apply(src, out, editors, scale=2, auto_bg=True):
+def apply(src, out, editors, scale=2, auto_bg=True, drop_pages=()):
     """Merge a translated overlay onto every page of src and write out.
 
     editors: {page_no: fn(layer, page_no, bg, cells)}
       bg     - bg(x0, top, x1, bot) -> fill that matches the original background
       cells  - list of cell_info for that page
+    drop_pages: page numbers to remove from the output (1-based), e.g. a
+      trailing page that only held footer text spilled across a page break.
     """
     cells_by_page = extract_cells(src)
+    drop = set(drop_pages)
     writer = PdfWriter(clone_from=src)
     for i, page in enumerate(writer.pages):
         pno = i + 1
+        if pno in drop:
+            continue
         w = float(page.mediabox.width)
         h = float(page.mediabox.height)
         bg = make_bg_sampler(src, i, scale) if auto_bg else (lambda *a: (1, 1, 1))
@@ -250,5 +255,7 @@ def apply(src, out, editors, scale=2, auto_bg=True):
         if fn:
             fn(layer, pno, bg, cells_by_page.get(pno, []))
         page.merge_page(layer.done())
+    for pno in sorted(drop, reverse=True):
+        del writer.pages[pno - 1]
     with open(out, "wb") as fh:
         writer.write(fh)

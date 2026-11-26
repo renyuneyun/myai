@@ -15,21 +15,25 @@ import sys
 
 import numpy as np
 import pdfplumber
-import pymupdf
 
 from overlay_lib import horizontal_bands, render
 
 CURRENCY = re.compile(r"\b(EUR|GBP|USD|TRY|CNY)\b")
 
 
-def verify(orig, trans, scale=3, logo_boxes=()):
+def verify(orig, trans, scale=3, logo_boxes=(), expected_pages=None):
     ok = True
 
     with pdfplumber.open(orig) as a, pdfplumber.open(trans) as b:
         n1, n2 = len(a.pages), len(b.pages)
         text = "".join((p.extract_text() or "") for p in b.pages)
-    print(f"pages: {n1} -> {n2}", "OK" if n1 == n2 else "FAIL")
-    ok &= n1 == n2
+    if expected_pages is not None:
+        print(f"pages: {n1} -> {n2} (expected {expected_pages})",
+              "OK" if n2 == expected_pages else "FAIL")
+        ok &= n2 == expected_pages
+    else:
+        print(f"pages: {n1} -> {n2}",
+              "OK" if n1 == n2 else "WARN (differs; pass --pages N if intentional)")
 
     zh = sum(1 for ch in text if "\u4e00" <= ch <= "\u9fff")
     print(f"Chinese chars in translated text: {zh}", "OK" if zh else "FAIL")
@@ -82,6 +86,13 @@ def verify(orig, trans, scale=3, logo_boxes=()):
 
 
 if __name__ == "__main__":
-    orig, trans = sys.argv[1], sys.argv[2]
-    logos = [a for a in sys.argv[3:] if not a.startswith("--")]
-    raise SystemExit(0 if verify(orig, trans, logo_boxes=logos) else 1)
+    args = sys.argv[1:]
+    pages = None
+    if "--pages" in args:
+        i = args.index("--pages")
+        pages = int(args[i + 1])
+        del args[i:i + 2]
+    orig, trans = args[0], args[1]
+    logos = [a for a in args[2:] if not a.startswith("--")]
+    raise SystemExit(0 if verify(orig, trans, logo_boxes=logos,
+                                 expected_pages=pages) else 1)

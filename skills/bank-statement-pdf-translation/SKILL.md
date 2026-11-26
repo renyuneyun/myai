@@ -86,6 +86,13 @@ apply("in.pdf", "out.pdf", {1: editor})
 - Keep translated text inside the page and its column. Shrink with `fit_size`
   (or reword) when a translation is longer than the source.
 
+**Footers that spill across a page break.** Some source PDFs place the first
+footer lines at the bottom of one page and the rest at the top of the next. A
+faithful overlay reproduces that split and reads as "overflow". Instead,
+consolidate the whole footer on the page where it belongs (the content page, at
+the same footer baseline as the other pages), then remove the trailing orphan
+page with `apply(src, out, editors, drop_pages={6})`.
+
 ### 5. Verify
 Run `verify_overlay.py ORIG TRANSLATED [page:x0,top,x1,bot ...]`. It checks:
 - page count unchanged; Chinese text present; no leftover `EUR/GBP/USD/TRY/CNY`;
@@ -110,6 +117,7 @@ is not conclusive. Confirm the *visible* result with a rendered OCR pass instead
 | English codes left | missed a currency | map codes; verify rendered OCR |
 | Text overflows column | same size, longer string | `fit_size` or reword |
 | Content moved | rebuilt the page | overlay the original instead |
+| Footnote continues on next page | mirrored the source's page-break split | consolidate the footer on one page; drop the orphan page with `apply(drop_pages=...)` |
 
 ## Files
 - `overlay_lib.py` — Layer, background-band sampling, line/cell grouping, `apply`.
