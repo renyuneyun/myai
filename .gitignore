@@ -16,3 +16,6 @@ __pycache__/
 
 # Worktrees created in this repository
 .worktrees/
+
+# Task records (see skills/task-record)
+.task/

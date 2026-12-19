@@ -12,32 +12,33 @@ description: Use when researching, exploring, searching for, or fetching online 
 ## When to Use
 
 - Any task that finds, verifies, or synthesizes online information.
-- Resuming an interrupted research task (see rule 6).
 - **Symptom you are about to violate this:** you are about to write a report or answer containing a figure/claim, with no local copy of the page that proves it.
 
 Not for: pure local codebase exploration, or throwaway lookups you will never cite.
 
+## Task record
+
+**REQUIRED SUB-SKILL:** use **task-record** for planning, progress, and resume — `.task/PLAN.md`, `.task/PROGRESS.md`, and the cold-start protocol. This skill adds evidence rules on top and does not restate them. (If `task-record` is unavailable, apply its rules directly: keep both files under `.task/` and update the state block as you go.)
+
 ## Outputs — shared, conventional names
 
-Write these at the **workspace root** with ordinary names so other agents and skills can read them directly. Never hide research artifacts in a private, tool-specific directory.
+All under `.task/` at the workspace root:
 
 | Path | Purpose |
 |------|---------|
-| `PLAN.md` | agenda: questions to answer, approach, scope |
-| `PROGRESS.md` | running log; makes the task resumable |
-| `sources/<slug>/original.<ext>` | raw page exactly as served (`.html`/`.pdf`/`.json`) |
-| `sources/<slug>/<slug>.md` | clean markdown derivative |
-| `sources/INDEX.md` | source ↔ URL ↔ conclusion |
+| `.task/PLAN.md` | agenda: questions, approach, scope (owned by task-record) |
+| `.task/PROGRESS.md` | running log; makes the task resumable (owned by task-record) |
+| `.task/sources/<slug>/original.<ext>` | raw page exactly as served (`.html`/`.pdf`/`.json`) |
+| `.task/sources/<slug>/<slug>.md` | clean markdown derivative |
+| `.task/sources/INDEX.md` | source ↔ URL ↔ conclusion |
 
 ## Rules
 
-1. **Plan first.** Before the first fetch, create `PLAN.md` (questions, approach, scope). Update it whenever scope changes.
-2. **Capture every supporting source.** Save every page that *directly* supports a conclusion, plus relevant upstream pages (the hop that led you there) when they carry evidence. Skip pure search-result/aggregator pages. If a page is paywalled or unusable, log it in the index — **never silently drop it**.
-3. **Raw + clean, both.** For each source store the raw artifact as served (`original.html`) **and** a clean derivative (`<slug>.md`). Best effort — but the *real* best effort, not "I cited the URL". If a clean conversion genuinely fails, say so in the index.
-4. **Two timestamps, ISO-8601 with time and timezone where possible.** (a) **visit time** = now; (b) the **resource's own time** = its publication or last-updated date, which may be years older. Never conflate them.
-5. **Maintain `PROGRESS.md` and `sources/INDEX.md` continuously.** `PROGRESS.md`: done / next / open questions / blockers, each entry timestamped. `sources/INDEX.md`: each source's URL, both times, and the conclusion it supports.
-6. **Resuming.** On resume, read `PLAN.md` and `PROGRESS.md` **first**, then continue from the recorded "next" step.
-7. **Isolate tooling.** **REQUIRED SUB-SKILL:** use **env-isolation** for anything you install. Install into a workspace-local environment; never install globally. (If `env-isolation` is unavailable, follow that principle directly.)
+1. **Capture every supporting source.** Save every page that *directly* supports a conclusion, plus relevant upstream pages (the hop that led you there) when they carry evidence. Skip pure search-result/aggregator pages. If a page is paywalled or unusable, log it in the index — **never silently drop it**.
+2. **Raw + clean, both.** For each source store the raw artifact as served (`original.html`) **and** a clean derivative (`<slug>.md`). Best effort — but the *real* best effort, not "I cited the URL". If a clean conversion genuinely fails, say so in the index.
+3. **Two timestamps, distinct meanings.** (a) **visit time** = now, when you fetched it; (b) the **resource's own time** = its publication or last-updated date, which may be years older. Never conflate them. Format is task-record's: ISO-8601 with time and offset; a bare date is not a timestamp.
+4. **Maintain `sources/INDEX.md` continuously.** For each source: URL, both times, and the conclusion it supports. Task state and progress go in `PROGRESS.md`, not here.
+5. **Isolate tooling.** **REQUIRED SUB-SKILL:** use **env-isolation** for anything you install. Install into a workspace-local environment; never install globally. (If `env-isolation` is unavailable, follow that principle directly.)
 
 ## Converting pages
 
@@ -53,4 +54,4 @@ Write these at the **workspace root** with ordinary names so other agents and sk
 - "I'll save everything at the end." → interruptions are exactly why you save as you go.
 - "Saving is overkill for a quick lookup." → if you will cite it, save it.
 - "It was only a search-result page." → fine, but the page you clicked *through* is a source.
-- A finished report with no `sources/`, no `PROGRESS.md`, or no times on the sources.
+- A finished report with no `.task/sources/`, no `.task/PROGRESS.md`, or no times on the sources.

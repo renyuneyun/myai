@@ -16,3 +16,12 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
   `git worktree add .worktrees/<name> -b <branch>` only when no native tool
   exists.
 - Do not create worktrees outside the project directory.
+
+## Task records
+
+- For any task with more than one step, load the `task-record` skill **before**
+  the first change, and keep `.task/PLAN.md` and `.task/PROGRESS.md` current.
+- This is the only reliable trigger: the skill list alone is scanned too
+  selectively for bookkeeping skills to be picked up automatically.
+- Add `.task/` to the project's `.gitignore` unless the record itself is the
+  deliverable.
