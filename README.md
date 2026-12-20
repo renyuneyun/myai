@@ -28,7 +28,8 @@ myai/
 └── skills/            # first-party skills only, one directory each
     ├── env-isolation/
     ├── github-issues/
-    └── research-rules/
+    ├── research-rules/
+    └── task-record/
 ```
 
 Each skill is self-contained: `SKILL.md` plus its own `scripts/`,
