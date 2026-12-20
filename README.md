@@ -86,6 +86,10 @@ Behaviour:
 
 - Missing tools are skipped, not created (unless `--create`).
 - Existing links already pointing here are left alone; re-running is safe.
+- A stale symlink into this repo's `skills/` whose target no longer exists
+  (for example after renaming or removing a skill) is pruned automatically;
+  the skill's new link is created normally. Unrelated links and entries are
+  never touched.
 - A real directory or foreign link in the way is reported and skipped. With
   `--force` it is renamed to `<name>.bak.<timestamp>` first. For Codex and
   DeepSeek Harness, backups go to `<skill root>/backups/skills/`, outside the

@@ -13,6 +13,7 @@
 #   * Existing real files, real directories, and foreign symlinks are never
 #     overwritten unless --force is given; then they are backed up first.
 #   * Safe to re-run: links that already point here are left alone.
+#   * Stale symlinks into this repo's skills/ (renamed or removed skills) are pruned.
 
 set -eu
 
@@ -126,6 +127,7 @@ done
 
 conflicts=0
 linked=0
+pruned=0
 skipped=0
 
 handle_conflict() {
@@ -202,6 +204,33 @@ link_entry() {
 	linked=$((linked + 1))
 }
 
+prune_stale_links() {
+	dest_dir=$1
+
+	for entry in "$dest_dir"/*; do
+		[ -L "$entry" ] || continue
+		target=$(readlink -- "$entry" || true)
+		case "$target" in
+			"$skills_dir"/*) ;;
+			*) continue ;;
+		esac
+		# Only remove links whose target is gone: those were created by
+		# this script and became stale after a skill was renamed or removed.
+		if [ -e "$entry" ]; then
+			continue
+		fi
+
+		name=${entry##*/}
+		if [ "$dry_run" -eq 1 ]; then
+			printf '  would prune %s (stale link -> %s)\n' "$dest_dir/$name" "$target"
+		else
+			rm -- "$entry"
+			printf 'prune %s (stale link -> %s)\n' "$name" "$target"
+		fi
+		pruned=$((pruned + 1))
+	done
+}
+
 deploy_tool() {
 	tool=$1
 	root=$(tool_root "$tool") || return 0
@@ -237,6 +266,8 @@ deploy_tool() {
 
 		link_entry "$src" "$dest_dir/$name" "$name"
 	done
+
+	prune_stale_links "$dest_dir"
 }
 
 deploy_config() {
@@ -275,9 +306,9 @@ for tool in opencode claude codex dsh; do
 done
 
 if [ "$dry_run" -eq 1 ]; then
-	printf '\n%s: dry run — %s action(s) planned, %s already ok/skipped' "$app" "$linked" "$skipped"
+	printf '\n%s: dry run — %s link action(s) planned, %s stale link(s) to prune, %s already ok/skipped' "$app" "$linked" "$pruned" "$skipped"
 else
-	printf '\n%s: %s linked, %s already ok/skipped' "$app" "$linked" "$skipped"
+	printf '\n%s: %s linked, %s pruned, %s already ok/skipped' "$app" "$linked" "$pruned" "$skipped"
 fi
 if [ "$conflicts" -gt 0 ]; then
 	printf '\n%s: %s unresolved conflict(s)\n' "$app" "$conflicts" >&2
