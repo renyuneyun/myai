@@ -53,9 +53,19 @@ becomes first-party, with the origin recorded in its `SKILL.md`.
 |------|---------------|---------------|
 | OpenCode | `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/` | `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json(c)` |
 | Claude Code | `$HOME/.claude/skills/` | — |
+| Codex | `$HOME/.agents/skills/` | — |
+| DeepSeek Harness | `${DSH_HOME:-$HOME/.dsh}/skills/` | — |
 
-Skill directories and config files are created only when the tool's config
-directory already exists.
+By default, deployment requires the tool's config directory to exist. For
+Codex, that directory is `${CODEX_HOME:-$HOME/.codex}`, and the skill links go
+in `$HOME/.agents/skills/` even when `CODEX_HOME` is set. For DeepSeek Harness,
+the config directory is `${DSH_HOME:-$HOME/.dsh}`.
+
+DeepSeek Harness also scans `${DSH_AGENTS_HOME:-$HOME/.agents}/skills` (the
+Codex target by default) at lower priority, so a skill linked for Codex is
+already visible there. The `dsh` target (`--tool dsh`, also accepted as
+`deepseek-harness`) links it into DSH's own user root instead, which takes
+precedence.
 
 Global instruction files (`AGENTS.md`, `CLAUDE.md`, ...) are deliberately never
 written: they belong to the agent's owner and may hold unrelated instructions.
@@ -65,8 +75,10 @@ Use the agent's own mechanism, or a project-level instruction file, for that.
 ./deploy.sh --dry-run   # show actions, change nothing
 ./deploy.sh             # apply
 ./deploy.sh --tool opencode
+./deploy.sh --tool codex
+./deploy.sh --tool dsh
 ./deploy.sh --force     # back up conflicts and allow config replacement
-./deploy.sh --create    # also create config dirs for tools not installed
+./deploy.sh --create    # deploy even when a tool's config directory is missing
 ```
 
 Behaviour:
@@ -74,7 +86,9 @@ Behaviour:
 - Missing tools are skipped, not created (unless `--create`).
 - Existing links already pointing here are left alone; re-running is safe.
 - A real directory or foreign link in the way is reported and skipped. With
-  `--force` it is renamed to `<name>.bak.<timestamp>` first, never deleted.
+  `--force` it is renamed to `<name>.bak.<timestamp>` first. For Codex and
+  DeepSeek Harness, backups go to `<skill root>/backups/skills/`, outside the
+  scanned root, so the harness cannot register them as skills.
 - Third-party skill directories are never touched.
 - Skill links and the config merge use the same link and conflict rules;
   unresolved conflicts exit non-zero.
@@ -84,6 +98,9 @@ Behaviour:
 If a tool directory already contains a real copy of a skill that now lives
 here, deploys will report a conflict. Move that copy aside yourself, then
 re-run `./deploy.sh` — or use `--force` to let the script back it up.
+Backups made before this rule existed may still sit in `~/.agents/skills/`;
+remove any `<name>.bak.*` entries there by hand, since DeepSeek Harness lists
+them as skills.
 
 ## Portable tool settings
 
@@ -148,16 +165,17 @@ its own mechanism (cc-switch, the upstream repo, a plugin marketplace, etc.).
 
 ## Verify
 
-Deployment only changes agent config directories. After running it:
+Check the skill links and the OpenCode config after deploying:
 
 ```sh
-ls -l ~/.config/opencode/skills ~/.claude/skills
+ls -l ~/.config/opencode/skills ~/.claude/skills ~/.agents/skills \
+  ${DSH_HOME:-$HOME/.dsh}/skills
 readlink -f ~/.config/opencode/skills/<name>
 grep -A2 '"worktree"' ~/.config/opencode/opencode.jsonc
 ```
 
-Then start the agent and confirm the skill appears and new worktrees land in
-`.worktrees/`.
+Start the agent and confirm the skills appear. In OpenCode, also confirm that
+new worktrees land in `.worktrees/`.
 
 ## License
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# myai deploy: link first-party skills into the config dirs of installed agents,
+# myai deploy: link first-party skills into the skill dirs of installed agents,
 # and apply the portable tool config fragments.
 #
 # Design rules:
@@ -38,11 +38,14 @@ Global instruction files are never modified.
 Options:
   -n, --dry-run      Show what would change; change nothing.
   -f, --force        Back up a conflicting entry to <name>.bak.<timestamp>,
-                     then create the link; also allows config/apply.py to
-                     replace a different value or rewrite a commented JSONC.
-  -c, --create       Create a tool's config directory if the tool is missing.
-  -t, --tool NAME    Deploy only to this tool (opencode, claude).
-                     Repeatable, or comma-separated.
+                     then create the link. For Codex and dsh the backup goes
+                     to <skill root>/backups/skills/, outside the scanned
+                     root. Also allows replacing OpenCode values or rewriting
+                     JSONC.
+  -c, --create       Deploy even when a tool's config directory is missing.
+  -t, --tool NAME    Deploy only to this tool (opencode, claude, codex, dsh).
+                     Repeatable, or comma-separated. dsh is also accepted as
+                     deepseek-harness.
   -h, --help         Show this help.
 
 Exit status: 0 on success; 1 if a conflict was left unresolved; 2 on bad usage.
@@ -58,6 +61,8 @@ tool_root() {
 	case "$1" in
 		opencode) printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/opencode" ;;
 		claude)   printf '%s\n' "$HOME/.claude" ;;
+		codex)    printf '%s\n' "${CODEX_HOME:-$HOME/.codex}" ;;
+		dsh)      printf '%s\n' "${DSH_HOME:-$HOME/.dsh}" ;;
 		*)        return 1 ;;
 	esac
 }
@@ -71,11 +76,25 @@ tool_selected() {
 }
 
 add_tool() {
-	case "$1" in
-		opencode|claude) ;;
-		*) die "unknown tool '$1' (expected opencode or claude)" ;;
-	esac
-	want_tools="${want_tools:+$want_tools,}$1"
+	# Split comma-separated lists so --tool dsh,codex matches repeated
+	# --tool options. Globbing is off while the value is split.
+	old_ifs=$IFS
+	set -f
+	IFS=,
+	set -- $1
+	set +f
+	IFS=$old_ifs
+	[ $# -gt 0 ] || die "--tool needs a name"
+
+	for name do
+		case "$name" in
+			'') die "--tool needs a name" ;;
+			opencode|claude|codex) ;;
+			dsh|deepseek-harness) name=dsh ;;
+			*) die "unknown tool '$name' (expected opencode, claude, codex, or dsh)" ;;
+		esac
+		want_tools="${want_tools:+$want_tools,}$name"
+	done
 }
 
 while [ $# -gt 0 ]; do
@@ -121,6 +140,13 @@ handle_conflict() {
 
 	stamp=$(date +%Y%m%d-%H%M%S)
 	backup="$dest.bak.$stamp"
+	if [ "$tool" = codex ] || [ "$tool" = dsh ]; then
+		# DSH names skills from frontmatter and scans every entry in a root
+		# except .system, so a backup inside the root becomes a second skill.
+		backup_dir="$skill_root/backups/skills"
+		[ "$dry_run" -eq 1 ] || mkdir -p -- "$backup_dir"
+		backup="$backup_dir/${dest##*/}.bak.$stamp"
+	fi
 
 	if [ "$dry_run" -eq 1 ]; then
 		printf '  would move %s -> %s and link to %s\n' "$dest" "$backup" "$src"
@@ -179,18 +205,19 @@ link_entry() {
 deploy_tool() {
 	tool=$1
 	root=$(tool_root "$tool") || return 0
-	dest_dir="$root/skills"
-
-	if [ ! -d "$root" ]; then
-		if [ "$create" -eq 1 ]; then
-			[ "$dry_run" -eq 1 ] || mkdir -p -- "$dest_dir"
-			printf 'create %s\n' "$root"
-		else
-			printf 'skip %s: %s not found\n' "$tool" "$root"
-			return 0
-		fi
+	if [ ! -d "$root" ] && [ "$create" -eq 0 ]; then
+		printf 'skip %s: %s not found\n' "$tool" "$root"
+		return 0
 	fi
 
+	skill_root="$root"
+	if [ "$tool" = codex ]; then
+		skill_root="$HOME/.agents"
+	fi
+	dest_dir="$skill_root/skills"
+	if [ ! -d "$skill_root" ]; then
+		printf 'create %s\n' "$skill_root"
+	fi
 	if [ ! -d "$dest_dir" ]; then
 		[ "$dry_run" -eq 1 ] || mkdir -p -- "$dest_dir"
 	fi
@@ -238,7 +265,7 @@ deploy_config() {
 	esac
 }
 
-for tool in opencode claude; do
+for tool in opencode claude codex dsh; do
 	if tool_selected "$tool"; then
 		deploy_tool "$tool"
 		if [ "$tool" = opencode ]; then
