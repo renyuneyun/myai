@@ -20,11 +20,16 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
 ## Task records
 
 - For any task with more than one step, load the `task-record` skill **before**
-  the first change, and keep `.task/PLAN.md` and `.task/PROGRESS.md` current.
+  the first change, and keep `.task/PLAN.md` and `.task/PROGRESS.md` current,
+  including the overall plan and completed steps in `PROGRESS.md`.
 - This is the only reliable trigger: the skill list alone is scanned too
   selectively for bookkeeping skills to be picked up automatically.
-- Add `.task/` to the project's `.gitignore` unless the record itself is the
-  deliverable.
+- Prefer tracking `.task/` in git and commit it at meaningful checkpoints so
+  old versions live in git history. Do not add `.task/` to `.gitignore` unless
+  repository policy or sensitive content requires it.
+- While a record exists, merge a very short pointer into the workspace root's
+  `AGENTS.md` (or equivalent): name the skill, point to `.task/PROGRESS.md`
+  first, and name the other core files. Do not copy status or the plan there.
 
 ## Artifacts
 
