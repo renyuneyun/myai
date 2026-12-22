@@ -32,7 +32,7 @@ All under `<record-dir>` (the record's own directory):
 | `<record-dir>/sources/<slug>/<slug>.md` | clean markdown derivative |
 | `<record-dir>/sources/INDEX.md` | source ↔ URL ↔ conclusion |
 
-The owner writes the shared source tree and `sources/INDEX.md`. A dispatched research worker uses the worker-owned directory `<record-dir>/sources/<agent-id>/` with the same `<slug>/...` layout, keeps its own index there, and reports it in its journal; the owner promotes the entries into the shared `sources/INDEX.md`. A worker never edits the shared index or another worker's directory.
+The owner writes the shared source tree and `sources/INDEX.md`. A dispatched research worker uses the worker-owned directory `<record-dir>/sources/<agent-id>/` with the same `<slug>/...` layout, keeps its own index there, and reports it in its journal; the owner promotes the entries into the shared `sources/INDEX.md` without editing or deleting the worker-owned directory. A worker never edits the shared index or another worker's directory.
 
 ## Rules
 
