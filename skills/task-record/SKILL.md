@@ -63,13 +63,14 @@ If the project keeps its instructions in another conventional file, add the poin
 - **Integration.** The owner reads the journals, verifies the results, and updates the checklist, log, State, and `NOTES.md`. Name the worker and evidence in the log. The checklist stays the single source of truth; worker journals show work in flight.
 - **Separate tasks.** Different tasks never share a record directory. A single task may use `.task/`; when another task is added, the second gets `.task/<slug>/` and the first may stay at `.task/`. There is no shared index file: the assignment names the record directory, or a resuming agent lists `.task/PROGRESS.md` and `.task/*/PROGRESS.md` and matches the task against the slug and the record's `PLAN.md` goal — the State block alone does not name the task.
 - **Worktrees and git.** A worker's branch changes only its assigned work files; it does not carry the record or the journal (the journal lives at the record path from the assignment). The owner merges the code first, then re-reads the record and integrates the worker's results. Parallel branches must not both edit the canonical record. If a record merge conflict occurs anyway, keep both sides' log entries and worker journals, rebuild the State block from current facts, and never resolve it by discarding one side. The owner resolves code merge conflicts too, without silently discarding either side.
-- **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record. The current owner records a handoff (`Owner:` changed plus a log entry); when the owner is unreachable, the user or parent coordinator may authorize the handoff in the dispatch or another explicit instruction, and the new owner records that authorization and its source in the State and log. An `agent-id` is a persistent role handle, not a session id; a handoff may reassign it. While workers are active, the owner integrates their results rather than taking over their scope.
+- **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record. The current owner records a handoff (`Owner:` changed plus a log entry); when the owner is unreachable, the user or parent coordinator may authorize the handoff in the dispatch or another explicit instruction, and the new owner records that authorization and its source in the State and log. An `agent-id` is a persistent role handle, not a session id; a handoff may reassign it. While workers are active, the owner integrates their results rather than taking over their scope. An expired lease alone is never authorization — escalate instead (see Leases and escalation).
 
 Each worker journal is append-only, for example:
 
 ```markdown
 ### 2026-12-19T23:10+0800 — worker-a — step 3
 - Status: active | blocked | done
+- Lease-Expires: 2026-12-19T23:20+0800
 - Scope: ...
 - Branch/worktree: ...
 - Changed: ...
@@ -79,6 +80,25 @@ Each worker journal is append-only, for example:
 
 Before the worker starts, the owner's `Workers:` line may say `assigned`. Once the worker creates its journal, the journal is authoritative for live status: `active` while it works, `blocked` if it is waiting, and `done` when it has finished; the State block records the last status the owner saw. If a worker stops without a terminal journal entry, the owner checks its journal, branch, and last evidence. Treat it as stopped only on a known session failure/end or user/coordinator confirmation, not merely a quiet journal or an old timestamp. Record that assignment as `abandoned` in `Workers:` with a log entry; the journal stays untouched and its last status remains historical evidence. `abandoned` is the owner's terminal status for that engagement. If the evidence fully satisfies the assignment, verify and integrate it normally and record the missing terminal entry as the gap. Otherwise leave the unfinished work visible and assign a replacement with a new id and journal (for example `worker-b-2`); never append to a prior worker's journal.
 
+## Leases and escalation
+
+Leases are advisory: not locks, and not proof of life. While a record has active work, its owner records `Owner-Epoch` (starts at 1; increments only on an authorized owner change) and `Lease-Expires` in the State; each active worker records `Lease-Expires` in its journal. Renew your lease in the same update as every durable checkpoint. Keep the horizon short — default 15 minutes, and never more than 1 hour without a stated reason. Set it to at least the expected gap to the next checkpoint plus a small margin; before a known long-running operation, set it to cover that operation and record why. There is no background checker: expiry is noticed when someone next reads the record.
+
+- **Expiry is a signal, not a death certificate.** An expired lease must not change `Owner`, `Owner-Epoch`, `Workers:`, the checklist, or files by itself.
+- **Escalate visibly.** A worker or reader who finds a serious anomaly (expired lease, missing owner, lost worker, or a blocker that needs authority) stops before starting new work and reports it to the owner/coordinator — or to the user when the owner is the missing party. The reporter puts the request in the first line of the user-facing message. If you are the owner or responsible coordinator and can write the shared record, also put a short, self-contained `ACTION NEEDED` block at the very top of `PROGRESS.md`, above the State. Use the harness's blocking-question mechanism if one exists. Do not bury it in the log, a journal, or a long report.
+
+  ```markdown
+  > ## ACTION NEEDED — 2026-12-19T22:56+0800
+  > - Event: owner lease expired; no newer checkpoint or evidence
+  > - Needs decision: authorize takeover (`<agent-id>`) / continue waiting / reassign
+  > - Waiting since: 2026-12-19T22:41+0800
+  > - If no reply: the record stays read-only; nothing is taken over, deleted, or archived
+  ```
+
+- **Who may resolve it.** For an unreachable owner, only the user or the owner's parent coordinator (or another user-designated backup) can authorize a takeover. While an `ACTION NEEDED` block is unresolved, do not start new work on the record. After an authorized takeover, increment `Owner-Epoch`, set `Owner`, renew `Lease-Expires`, and log the authorization and its source. Before writing, check the current `Owner` and `Owner-Epoch` against the epoch you held; if they changed, stop and treat the record as read-only.
+- **No reply is not consent.** If the user stays silent, keep `Position: blocked — awaiting user decision`, keep the block, and wait. Do not take over, delete, archive, close, or reassign work. Leave ownership unchanged; record the user's answer (only) in the log and then remove the block. If the harness supports scheduled reminders, re-surface the same alert at a low frequency; otherwise the next reader or resume repeats it. Act on a timeout only if the user explicitly recorded that authorization in the task.
+- **Stopping the lease.** When you finish, hand off, or pause for a decision, set `Lease-Expires: none`; an unresolved `ACTION NEEDED` block records why work is paused. A record without lease fields follows the older rules; absence is not an expired lease.
+
 ## PLAN.md — intent and decisions
 
 Goal (what done looks like), success criteria, out of scope, constraints, and a **Decisions** list: each item timestamped, with what was decided, why, and what was rejected. Keep the ordered execution steps in `PROGRESS.md` so there is one checklist, not a second copy here.
@@ -87,13 +107,15 @@ Rewrite `PLAN.md` when the truth changes. A new instruction reshapes goal, scope
 
 ## PROGRESS.md — plan, state, and log
 
-The record owner keeps a state block at the top, rewritten in place; then the **whole plan as a checklist**; then the log. The checklist is the single source of truth for the ordered steps: keep every step visible, mark finished ones `[x]`, and never hide the overall plan while showing only the current step.
+The record owner keeps a state block at the top (below any unresolved `ACTION NEEDED` block), rewritten in place; then the **whole plan as a checklist**; then the log. The checklist is the single source of truth for the ordered steps: keep every step visible, mark finished ones `[x]`, and never hide the overall plan while showing only the current step.
 
 ```markdown
 ## State — 2026-12-19T22:56+0800
 
 - Workspace: /path/to/repo (branch, short HEAD)
 - Owner: <agent-id> — sole writer of this record
+- Owner-Epoch: 1
+- Lease-Expires: none | 2026-12-19T23:16+0800
 - Workers: none | <agent-id>: step <n>, <status>, `<journal path>`
 - Position: step 3 of 6 — <what this step is>
 - Next action: <one executable action for the owner: the file or command, and the expected result>
@@ -168,12 +190,12 @@ Concise means no repetition and no restating the code. It does not mean dropping
 
 ## Resuming (cold start)
 
-If you were dispatched as a worker, start from your assignment and your journal: its `Next` is your next action, and the shared record is read-only to you. Do not create a record or edit shared files. The numbered steps below are for the owner or a successor checking the record.
+If you were dispatched as a worker, start from your assignment and your journal: its `Next` is your next action, and the shared record is read-only to you. Do not create a record or edit shared files. If the record has an unresolved `ACTION NEEDED` block, stop and report it to your owner/coordinator before continuing. The numbered steps below are for the owner or a successor checking the record.
 
-1. Read the workspace `AGENTS.md` pointer, then `PROGRESS.md`: state block and overall checklist first, log only as needed. Read `PLAN.md` for goal, scope, and decisions.
+1. Read the workspace `AGENTS.md` pointer, then the top of `PROGRESS.md`: an unresolved `ACTION NEEDED` block takes precedence — repeat its request to the user/coordinator and do not resume normal work. Otherwise read the state block and overall checklist first, log only as needed. Read `PLAN.md` for goal, scope, and decisions.
 2. Read `NOTES.md`: trust `verified` items provisionally, treat `unverified` ones as hypotheses, and re-test anything you are about to depend on.
 3. Check identity: directory, branch, and HEAD should match. If they do not, find the right checkout before touching anything.
-4. Check ownership: read `Owner` and `Workers`. The shared record is editable only by its owner; a worker's journal is editable only by that worker — everyone else, including the owner, treats it as read-only. A handoff is valid when the previous owner recorded it, or when the user or parent coordinator explicitly authorized it; if you are the authorized new owner, record that authorization and its source in the State and log before writing anything else. Never take over based on a stale timestamp. A record with no `Owner` line uses the older single-writer model.
+4. Check ownership: read `Owner`, `Owner-Epoch`, `Lease-Expires`, and `Workers`. The shared record is editable only by its owner; a worker's journal is editable only by that worker — everyone else, including the owner, treats it as read-only. A handoff is valid when the previous owner recorded it, or when the user or parent coordinator explicitly authorized it; if you are the authorized new owner, increment `Owner-Epoch`, record that authorization and its source in the State and log, and renew `Lease-Expires` before writing anything else. Before writing, confirm the current `Owner` and `Owner-Epoch` match the epoch you hold; if they changed, stop and treat the record as read-only. An expired lease is not authorization: if the lease has expired, escalate instead of taking over. Never take over based on a stale timestamp. A record with no `Owner` line uses the older single-writer model.
 5. Verify cheaply: `git status`/`diff`, existence of the files the block names, and rerun the recorded verification if it is quick. A clean tree is not evidence: broken work gets committed too.
 6. Reconcile: reality wins over the record. If you own the record, append a `reconciled:` entry naming the discrepancy and fix the block; otherwise report the discrepancy to the owner. Never delete an entry because it turned out to be wrong.
 7. If you own the record, act on `Next action`. If it is now wrong, fix the block and log why before doing something else.
@@ -181,7 +203,7 @@ If you were dispatched as a worker, start from your assignment and your journal:
 
 ## Finishing
 
-The owner ticks the completed steps in the overall checklist, puts the evidence (tests, paths, links) in the block, and keeps the record. Set `Position: complete` only when the checklist is fully ticked and every `Workers:` entry is `done` with its results integrated or `abandoned` with the gap recorded. Delete nothing. Leave the `AGENTS.md` pointer in place: it describes the record's entry and core files, not transient status.
+The owner ticks the completed steps in the overall checklist, puts the evidence (tests, paths, links) in the block, and keeps the record. Set `Position: complete` only when the checklist is fully ticked and every `Workers:` entry is `done` with its results integrated or `abandoned` with the gap recorded; also set `Lease-Expires: none`. Delete nothing. Leave the `AGENTS.md` pointer in place: it describes the record's entry and core files, not transient status.
 
 ## Rationalizations
 
@@ -211,6 +233,10 @@ The owner ticks the completed steps in the overall checklist, puts the evidence 
 | "The worker seems gone — I'll reuse its id and journal" | A worker id is one engagement and one journal. Record the old assignment as `abandoned` in `Workers:`, then give a replacement a new id and journal. |
 | "Two workers can share the same file; git will sort it out" | Give parallel workers disjoint file sets or sequence the work. The owner resolves any code merge conflict without silently dropping a side. |
 | "The checklist is done, so the task is complete" | Only when every `Workers:` entry is `done` with results integrated or `abandoned` with the gap recorded. |
+| "The lease expired, so I can take over" | Expiry is a signal to escalate, not a death certificate or authorization. The user or parent coordinator must authorize; otherwise keep the record read-only. |
+| "The user has not replied for a long time — silence is consent" | Silence is not consent. Keep `Position: blocked — awaiting user decision`, keep `ACTION NEEDED` visible, repeat it on resume; do not change owner or delete. |
+| "I'll set a day-long lease so I do not have to renew" | Keep leases short and renewable: default 15 minutes, no more than 1 hour without a stated reason; set the expiry to cover a known long step. |
+| "I put the warning in the log, that is enough" | No. `ACTION NEEDED` belongs at the very top of `PROGRESS.md` and in the first line of the user-facing message. |
 
 ## Red Flags — stop and fix
 
@@ -239,3 +265,7 @@ The owner ticks the completed steps in the overall checklist, puts the evidence 
 - Parallel assignments overlap on files, or a worker edits outside its assigned files.
 - A replacement worker reuses a prior worker's id or journal.
 - `Position: complete` while a `Workers:` entry is still assigned, active, or blocked, or an abandonment has no log entry.
+- An expired lease is treated as proof of death or as authorization to take over.
+- An unresolved `ACTION NEEDED` block is buried in a log/journal instead of at the top of `PROGRESS.md` and in the first line of the reply.
+- The user's silence is treated as consent, or the record is changed while `ACTION NEEDED` is unresolved.
+- An active record has no `Lease-Expires`, a lease longer than 1 hour without a stated reason, or an old owner writes after `Owner-Epoch` changed.
