@@ -23,11 +23,12 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
   the first change, and keep the task's `PLAN.md` and `PROGRESS.md` current
   under the task's record root (`.task/` or `.task/<slug>/` for a task with its
   own record), including the overall plan and completed steps in `PROGRESS.md`.
-- The record root is the main checkout of the single git repo that owns the
-  task, so a nested repo uses that repo's `.task/` rather than the shared
-  workspace root. Use the workspace root only for a task spanning repositories
-  or outside every repository. In a linked worktree, the canonical record
-  stays in the repo's main checkout.
+- The record root is the main checkout of the single git repo inside the
+  workspace that owns the task, so a nested repo uses that repo's `.task/`
+  rather than the shared workspace root. Use the workspace root only when the
+  task spans repositories or has no owning repository inside the workspace
+  (including when only an enclosing repo above the workspace exists). In a
+  linked worktree, the canonical record stays in the repo's main checkout.
 - This is the only reliable trigger: the skill list alone is scanned too
   selectively for bookkeeping skills to be picked up automatically.
 - Prefer tracking `.task/` in git and commit it at meaningful checkpoints so
