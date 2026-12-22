@@ -61,13 +61,13 @@ If the project keeps its instructions in another conventional file, add the poin
 - **Integration.** The owner reads the journals, verifies the results, and updates the checklist, log, State, and `NOTES.md`. Name the worker and evidence in the log. The checklist stays the single source of truth; worker journals show work in flight.
 - **Separate tasks.** Different tasks never share a record directory. A single task may use `.task/`; when another task is added, the second gets `.task/<slug>/` and the first may stay at `.task/`. There is no shared index file: the assignment names the record directory, or a resuming agent lists `.task/PROGRESS.md` and `.task/*/PROGRESS.md` and matches the task against the State blocks.
 - **Worktrees and git.** A worker's branch changes only its assigned work files; it does not carry the record or the journal (the journal lives at the record path from the assignment). The owner merges the code first, then re-reads the record and integrates the worker's results. Parallel branches must not both edit the canonical record. If a record merge conflict occurs anyway, keep both sides' log entries and worker journals, rebuild the State block from current facts, and never resolve it by discarding one side.
-- **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record. The current owner records a handoff (`Owner:` changed plus a log entry); when the owner is unreachable, the user or parent coordinator may authorize the handoff in the dispatch, and the new owner records that authorization in the State and log. An `agent-id` is a persistent role handle, not a session id; a handoff may reassign it. While workers are active, the owner integrates their results rather than taking over their scope.
+- **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record. The current owner records a handoff (`Owner:` changed plus a log entry); when the owner is unreachable, the user or parent coordinator may authorize the handoff in the dispatch or another explicit instruction, and the new owner records that authorization and its source in the State and log. An `agent-id` is a persistent role handle, not a session id; a handoff may reassign it. While workers are active, the owner integrates their results rather than taking over their scope.
 
 Each worker journal is append-only, for example:
 
 ```markdown
 ### 2026-12-19T23:10+0800 — worker-a — step 3
-- Status: assigned | active | blocked | done
+- Status: active | blocked | done
 - Scope: ...
 - Branch/worktree: ...
 - Changed: ...
@@ -75,7 +75,7 @@ Each worker journal is append-only, for example:
 - Next: ...
 ```
 
-Use `assigned` before the worker starts, `active` while it works, `blocked` if it is waiting, and `done` when the worker has finished. The journal is authoritative for a worker's live status; the State block records the last status the owner saw.
+Before the worker starts, the owner's `Workers:` line may say `assigned`. Once the worker creates its journal, the journal is authoritative for live status: `active` while it works, `blocked` if it is waiting, and `done` when it has finished; the State block records the last status the owner saw.
 
 ## PLAN.md — intent and decisions
 
@@ -170,9 +170,9 @@ If you were dispatched as a worker, start from your assignment and your journal:
 1. Read the workspace `AGENTS.md` pointer, then `PROGRESS.md`: state block and overall checklist first, log only as needed. Read `PLAN.md` for goal, scope, and decisions.
 2. Read `NOTES.md`: trust `verified` items provisionally, treat `unverified` ones as hypotheses, and re-test anything you are about to depend on.
 3. Check identity: directory, branch, and HEAD should match. If they do not, find the right checkout before touching anything.
-4. Check ownership: read `Owner` and `Workers`. Unless you are the owner, treat the record and other workers' journals as read-only. A handoff is valid only when the previous owner recorded it, or when the user or parent coordinator authorized it and the record says so; never take over based on a stale timestamp. A record with no `Owner` line uses the older single-writer model.
+4. Check ownership: read `Owner` and `Workers`. The shared record is editable only by its owner; a worker's journal is editable only by that worker — everyone else, including the owner, treats it as read-only. A handoff is valid when the previous owner recorded it, or when the user or parent coordinator explicitly authorized it; if you are the authorized new owner, record that authorization and its source in the State and log before writing anything else. Never take over based on a stale timestamp. A record with no `Owner` line uses the older single-writer model.
 5. Verify cheaply: `git status`/`diff`, existence of the files the block names, and rerun the recorded verification if it is quick. A clean tree is not evidence: broken work gets committed too.
-6. Reconcile: reality wins over the record. Append a `reconciled:` entry naming the discrepancy, fix the block, and never delete an entry because it turned out to be wrong.
+6. Reconcile: reality wins over the record. If you own the record, append a `reconciled:` entry naming the discrepancy and fix the block; otherwise report the discrepancy to the owner. Never delete an entry because it turned out to be wrong.
 7. If you own the record, act on `Next action`. If it is now wrong, fix the block and log why before doing something else.
 8. Do not redo work the checklist and log mark done. Do not reverse a recorded decision without a new decision entry saying why.
 
