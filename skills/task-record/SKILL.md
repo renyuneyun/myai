@@ -30,15 +30,16 @@ Not for: single-step edits and lookups that finish in one turn.
 ├── PLAN.md
 ├── PROGRESS.md
 ├── NOTES.md                         # reusable know-how
+├── sources/                         # research sources (see research-rules)
 ├── workers/<agent-id>.md            # append-only journals (parallel work)
 ├── scripts/                         # task-specific helpers, if any
 ├── <slug>/                          # another concurrent task's record (same layout)
 └── archive/<YYYY-MM-DDTHHMM+0800>/  # only when git history is unavailable
 ```
 
-Paths inside a record (`PLAN.md`, `PROGRESS.md`, `NOTES.md`, `workers/`, `scripts/`, `archive/`) are relative to its directory. In commands below, `<record-dir>` means `.task/` or `.task/<slug>/`.
+Paths inside a record (`PLAN.md`, `PROGRESS.md`, `NOTES.md`, `sources/`, `workers/`, `scripts/`, `archive/`) are relative to its directory. In commands below, `<record-dir>` means `.task/` or `.task/<slug>/`.
 
-At the workspace root. In a git repo, **prefer tracking `.task/` in git**; do not add it to `.gitignore` by default. If an existing rule already ignores `.task/`, remove that rule unless repository policy or sensitive content requires it. Commit the record when it is created and at meaningful checkpoints (for example after a completed step or a decision) so older versions stay recoverable with `git log -p -- <record-dir>/`. If the record must stay untracked, respect that and use local snapshots when needed. A second concurrent task in one workspace gets `.task/<slug>/`; two agents working on the same task share its single record and use the owner/worker protocol below. Other skills may keep their own subdirectories here — research keeps its sources under `.task/sources/`.
+At the workspace root. In a git repo, **prefer tracking `.task/` in git**; do not add it to `.gitignore` by default. If an existing rule already ignores `.task/`, remove that rule unless repository policy or sensitive content requires it. Commit the record when it is created and at meaningful checkpoints (for example after a completed step or a decision) so older versions stay recoverable with `git log -p -- <record-dir>/`. If the record must stay untracked, respect that and use local snapshots when needed. A second concurrent task in one workspace gets `.task/<slug>/`; two agents working on the same task share its single record and use the owner/worker protocol below. Other skills may keep their own subdirectories here — research keeps its sources under the record's `sources/`.
 
 **Point to the record from `AGENTS.md`.** Read the workspace root's `AGENTS.md` (create it if absent) and merge in a very short block, preserving its existing content. About two lines is enough: name the skill and say what to read first; do not copy rules, the plan, or status into it. For example:
 
@@ -54,13 +55,14 @@ If the project keeps its instructions in another conventional file, add the poin
 
 ## Concurrent and parallel work
 
-**One record has one writer.** The record's **owner** (normally the coordinator or integrator) is the only agent that edits the record directory's shared files — `PLAN.md`, `PROGRESS.md`, `NOTES.md`, `scripts/`, `archive/` — and the `AGENTS.md` pointer. Parallel workers contribute through their own journals; they never edit the shared files — not even to append a log line.
+**One record has one writer.** The record's **owner** (normally the coordinator or integrator) is the only agent that edits the record directory's shared files — `PLAN.md`, `PROGRESS.md`, `NOTES.md`, `sources/`, `scripts/`, `archive/` — and the `AGENTS.md` pointer. Parallel workers contribute through their own journals and any worker-owned output directory assigned to them; they never edit the shared files — not even to append a log line.
 
 - **Set up before dispatch.** The owner adds `Owner: <agent-id>` and each assignment to `Workers:` in the State block before launching workers. Each assignment gives the worker its id, the absolute path to the canonical record directory, its step or scope, and its journal path (`<record-dir>/workers/<agent-id>.md`). The worker creates its journal there with the assignment as the first entry; the owner does not write it.
-- **Worker journal.** Within the record, a worker owns only its own journal while it works: `<record-dir>/workers/<agent-id>.md`. It appends (never rewrites) the assigned step/scope, worktree or branch, changed files, evidence, blockers, status, and next action. A journal has one writer: its worker. The journal lives in the canonical record directory at the absolute path from the assignment, not in a worktree-local `.task/`. A worker that finds extra work reports it to the owner instead of claiming it or editing the shared files.
+- **Dependencies and scopes.** Dispatch only steps whose prerequisites are already integrated, and give each worker a disjoint set of files. Overlapping work is sequenced or assigned to one worker. A worker that discovers an unmet dependency records `blocked` with what it needs; the owner sequences or resolves it.
+- **Worker journal.** Within the record, a worker owns only its own journal and any output directory the assignment explicitly reserves for it (for example `sources/<agent-id>/` for research). It appends (never rewrites) to the journal: assigned step/scope, worktree or branch, changed files, evidence, blockers, status, and next action. A journal has one writer: its worker. The journal lives in the canonical record directory at the absolute path from the assignment, not in a worktree-local `.task/`. A worker that finds extra work reports it to the owner instead of claiming it or editing the shared files.
 - **Integration.** The owner reads the journals, verifies the results, and updates the checklist, log, State, and `NOTES.md`. Name the worker and evidence in the log. The checklist stays the single source of truth; worker journals show work in flight.
-- **Separate tasks.** Different tasks never share a record directory. A single task may use `.task/`; when another task is added, the second gets `.task/<slug>/` and the first may stay at `.task/`. There is no shared index file: the assignment names the record directory, or a resuming agent lists `.task/PROGRESS.md` and `.task/*/PROGRESS.md` and matches the task against the State blocks.
-- **Worktrees and git.** A worker's branch changes only its assigned work files; it does not carry the record or the journal (the journal lives at the record path from the assignment). The owner merges the code first, then re-reads the record and integrates the worker's results. Parallel branches must not both edit the canonical record. If a record merge conflict occurs anyway, keep both sides' log entries and worker journals, rebuild the State block from current facts, and never resolve it by discarding one side.
+- **Separate tasks.** Different tasks never share a record directory. A single task may use `.task/`; when another task is added, the second gets `.task/<slug>/` and the first may stay at `.task/`. There is no shared index file: the assignment names the record directory, or a resuming agent lists `.task/PROGRESS.md` and `.task/*/PROGRESS.md` and matches the task against the slug and the record's `PLAN.md` goal — the State block alone does not name the task.
+- **Worktrees and git.** A worker's branch changes only its assigned work files; it does not carry the record or the journal (the journal lives at the record path from the assignment). The owner merges the code first, then re-reads the record and integrates the worker's results. Parallel branches must not both edit the canonical record. If a record merge conflict occurs anyway, keep both sides' log entries and worker journals, rebuild the State block from current facts, and never resolve it by discarding one side. The owner resolves code merge conflicts too, without silently discarding either side.
 - **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record. The current owner records a handoff (`Owner:` changed plus a log entry); when the owner is unreachable, the user or parent coordinator may authorize the handoff in the dispatch or another explicit instruction, and the new owner records that authorization and its source in the State and log. An `agent-id` is a persistent role handle, not a session id; a handoff may reassign it. While workers are active, the owner integrates their results rather than taking over their scope.
 
 Each worker journal is append-only, for example:
@@ -75,7 +77,7 @@ Each worker journal is append-only, for example:
 - Next: ...
 ```
 
-Before the worker starts, the owner's `Workers:` line may say `assigned`. Once the worker creates its journal, the journal is authoritative for live status: `active` while it works, `blocked` if it is waiting, and `done` when it has finished; the State block records the last status the owner saw.
+Before the worker starts, the owner's `Workers:` line may say `assigned`. Once the worker creates its journal, the journal is authoritative for live status: `active` while it works, `blocked` if it is waiting, and `done` when it has finished; the State block records the last status the owner saw. If a worker stops without a terminal journal entry, the owner checks its journal, branch, and last evidence, then records that assignment as `abandoned` in `Workers:` with a log entry; the journal stays untouched and its last status remains historical evidence. `abandoned` is the owner's terminal status for that engagement. A replacement worker gets a new id and journal (for example `worker-b-2`); never append to a prior worker's journal.
 
 ## PLAN.md — intent and decisions
 
@@ -142,7 +144,7 @@ The owner writes this file; workers put candidate findings in their journals for
 
 ```markdown
 ### 2026-12-19T23:10+0800 verified — fetch the vendor spec
-`curl -L <url> -o .task/sources/spec/original.html` → 200, 44 KB.
+`curl -L <url> -o <record-dir>/sources/spec/original.html` → 200, 44 KB.
 
 ### 2026-12-19T23:10+0800 unverified — the docs claim page 2 starts at offset 100
 ```
@@ -159,7 +161,7 @@ Keep task-specific scripts in the record's `scripts/` directory and point at the
 - **Merging parallel records.** Keep both sides' log entries and worker journals; rebuild the State block from current facts instead of discarding one side (see Concurrent and parallel work).
 - **Keep current truth live.** Plans, completed steps, decisions that explain the present, and current notes stay in the active files. When a specific earlier version still helps explain the current state, leave a durable pointer to it (commit and path, or snapshot path) in the `History` line or the relevant Decision — do not assume a reader will dig through git log.
 - **Archive only obsolete bulk.** Condense a record only when it is both too long to read in one pass **and** some of its content no longer applies to current work. Never archive merely because a phase closed or a line threshold was crossed. Keep the overall plan and completed status in `PROGRESS.md`; move out only stale log detail or superseded material. Apply the same rule to `PLAN.md` and `NOTES.md`.
-- **Archiving in parallel work.** Archive or compact only as the record owner and only after every worker is done and its results are integrated (`Workers:` has no `assigned`, `active`, or `blocked` entry). Worker journals are append-only evidence: never edit or delete them; include them verbatim in the archive snapshot, or leave them under `workers/`.
+- **Archiving in parallel work.** Archive or compact only as the record owner and only after every worker is `done` with its results integrated or `abandoned` with the gap recorded (`Workers:` has no `assigned`, `active`, or `blocked` entry). Worker journals are append-only evidence: never edit or delete them; include them verbatim in the archive snapshot, or leave them under `workers/`.
 - **Fallback without git history.** If the record is untracked or git is unavailable, before removing obsolete material snapshot the affected active files into the record's `archive/<YYYY-MM-DDTHHMM+0800>/` and leave a pointer to it. Snapshots are never edited or deleted. Then rewrite the active files to current truth. Directory names use `date +%Y-%m-%dT%H%M%z` (no colon, filesystem-safe); timestamps inside files keep the `HH:MM` form.
 
 Concise means no repetition and no restating the code. It does not mean dropping the identity of a file, the reason for a decision, the whole plan/completion view, or the command that proved the step.
@@ -179,7 +181,7 @@ If you were dispatched as a worker, start from your assignment and your journal:
 
 ## Finishing
 
-The owner sets `Position: complete`, ticks the completed steps in the overall checklist, puts the evidence (tests, paths, links) in the block, and keeps the record. Delete nothing. Leave the `AGENTS.md` pointer in place: it describes the record's entry and core files, not transient status.
+The owner ticks the completed steps in the overall checklist, puts the evidence (tests, paths, links) in the block, and keeps the record. Set `Position: complete` only when the checklist is fully ticked and every `Workers:` entry is `done` with its results integrated or `abandoned` with the gap recorded. Delete nothing. Leave the `AGENTS.md` pointer in place: it describes the record's entry and core files, not transient status.
 
 ## Rationalizations
 
@@ -206,6 +208,9 @@ The owner sets `Position: complete`, ticks the completed steps in the overall ch
 | "It's only one log line — the worker can write it" | The shared record has one writer. The worker's entry belongs in its own journal; the owner integrates it. |
 | "The owner has not updated in a while — I'll take over" | Ownership is not inferred from timestamps or idle-looking state. Treat an active owner's record as read-only until a handoff is recorded. |
 | "On a merge conflict I'll pick our side" | Both sides' log entries are evidence. Keep them, rebuild the State block from current facts, and never discard a side. |
+| "The worker seems gone — I'll reuse its id and journal" | A worker id is one engagement and one journal. Record the old assignment as `abandoned` in `Workers:`, then give a replacement a new id and journal. |
+| "Two workers can share the same file; git will sort it out" | Give parallel workers disjoint file sets or sequence the work. The owner resolves any code merge conflict without silently dropping a side. |
+| "The checklist is done, so the task is complete" | Only when every `Workers:` entry is `done` with results integrated or `abandoned` with the gap recorded. |
 
 ## Red Flags — stop and fix
 
@@ -231,3 +236,6 @@ The owner sets `Position: complete`, ticks the completed steps in the overall ch
 - A worker edits a shared record file ("just one log line").
 - A record merge resolves a conflict by discarding one side's log entries.
 - A takeover of an active record without a recorded ownership handoff.
+- Parallel assignments overlap on files, or a worker edits outside its assigned files.
+- A replacement worker reuses a prior worker's id or journal.
+- `Position: complete` while a `Workers:` entry is still assigned, active, or blocked, or an abandonment has no log entry.
