@@ -21,14 +21,19 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
 
 - For any task with more than one step, load the `task-record` skill **before**
   the first change, and keep the task's `PLAN.md` and `PROGRESS.md` current
-  (in `.task/` or `.task/<slug>/` for a task with its own record), including
-  the overall plan and completed steps in `PROGRESS.md`.
+  under the task's record root (`.task/` or `.task/<slug>/` for a task with its
+  own record), including the overall plan and completed steps in `PROGRESS.md`.
+- The record root is the main checkout of the single git repo that owns the
+  task, so a nested repo uses that repo's `.task/` rather than the shared
+  workspace root. Use the workspace root only for a task spanning repositories
+  or outside every repository. In a linked worktree, the canonical record
+  stays in the repo's main checkout.
 - This is the only reliable trigger: the skill list alone is scanned too
   selectively for bookkeeping skills to be picked up automatically.
 - Prefer tracking `.task/` in git and commit it at meaningful checkpoints so
   old versions live in git history. Do not add `.task/` to `.gitignore` unless
   repository policy or sensitive content requires it.
-- While a record exists, merge a very short pointer into the workspace root's
+- While a record exists, merge a very short pointer into the record root's
   `AGENTS.md` (or equivalent): name the skill, point to the matching record
   (`.task/PROGRESS.md`, or `.task/<slug>/PROGRESS.md` when the task has its
   own record) first, and name the other core files. Do not copy status or the

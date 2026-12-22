@@ -18,7 +18,7 @@ Not for: pure local codebase exploration, or throwaway lookups you will never ci
 
 ## Task record
 
-**REQUIRED SUB-SKILL:** use **task-record** for planning, progress, and resume — its `PLAN.md`, `PROGRESS.md`, and the cold-start protocol. This skill adds evidence rules on top and does not restate them. Below, `<record-dir>` means the task's record directory: `.task/` for the default record, or `.task/<slug>/` when the task has its own record. (If `task-record` is unavailable, apply its rules directly: keep `PLAN.md` and `PROGRESS.md` in the record directory and update the state block as you go.)
+**REQUIRED SUB-SKILL:** use **task-record** for planning, progress, and resume — its `PLAN.md`, `PROGRESS.md`, and the cold-start protocol. This skill adds evidence rules on top and does not restate them. Below, `<record-dir>` means the task's record directory relative to the record root that `task-record` defines (the owning repo's main checkout for a nested-repo task, otherwise the workspace root): `.task/` for the default record, or `.task/<slug>/` when the task has its own record. (If `task-record` is unavailable, apply its rules directly: keep `PLAN.md` and `PROGRESS.md` in the record directory and update the state block as you go.)
 
 ## Outputs — shared, conventional names
 

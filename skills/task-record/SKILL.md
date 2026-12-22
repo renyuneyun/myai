@@ -11,7 +11,7 @@ description: Use before starting a multi-step task, and when resuming, taking ov
 
 ## When to Use
 
-**Test:** will losing the current context cost real work to reconstruct? If yes — a multi-step plan, work spanning sessions, several files or sources, delegated or parallel work (including agents in other worktrees), or a user who asked to track it — the owner creates `PLAN.md` and `PROGRESS.md` in the record directory (`.task/` or `.task/<slug>/`) **before the first edit or command that changes anything**, and adds the `AGENTS.md` pointer described below.
+**Test:** will losing the current context cost real work to reconstruct? If yes — a multi-step plan, work spanning sessions, several files or sources, delegated or parallel work (including agents in other worktrees), or a user who asked to track it — the owner creates `PLAN.md` and `PROGRESS.md` in the record directory under the task's record root (`.task/` or `.task/<slug>/`) **before the first edit or command that changes anything**, and adds the `AGENTS.md` pointer described below.
 
 Do it even when you expect to finish in this session. The record costs ten lines; the case it covers is the one where you are cut off mid-step.
 
@@ -19,7 +19,7 @@ For parallel work, set up the record and worker assignments before dispatching (
 
 Already deep in such a task with no record? Start one now, from the current state, and mark the first entry `backfilled`.
 
-Already has a plan or progress file outside `.task/`? Move it into the task's record directory (`.task/` or `.task/<slug>/`) before you read it further — see Layout.
+Already has a plan or progress file outside `.task/`? Move it into the task's record directory under the task's record root (`.task/` or `.task/<slug>/`) before you read it further — see Layout.
 
 Not for: single-step edits and lookups that finish in one turn.
 
@@ -37,21 +37,31 @@ Not for: single-step edits and lookups that finish in one turn.
 └── archive/<YYYY-MM-DDTHHMM+0800>/  # only when git history is unavailable
 ```
 
-Paths inside a record (`PLAN.md`, `PROGRESS.md`, `NOTES.md`, `sources/`, `workers/`, `scripts/`, `archive/`) are relative to its directory. In commands below, `<record-dir>` means `.task/` or `.task/<slug>/`.
+Paths inside a record (`PLAN.md`, `PROGRESS.md`, `NOTES.md`, `sources/`, `workers/`, `scripts/`, `archive/`) are relative to its directory. In commands below, `<record-dir>` means `.task/` or `.task/<slug>/` relative to the record root.
 
-At the workspace root. In a git repo, **prefer tracking `.task/` in git**; do not add it to `.gitignore` by default. If an existing rule already ignores `.task/`, remove that rule unless repository policy or sensitive content requires it. Commit the record when it is created and at meaningful checkpoints (for example after a completed step or a decision) so older versions stay recoverable with `git log -p -- <record-dir>/`. If the record must stay untracked, respect that and use local snapshots when needed. A second concurrent task in one workspace gets `.task/<slug>/`; two agents working on the same task share its single record and use the owner/worker protocol below. Other skills may keep their own subdirectories here — research keeps its sources under the record's `sources/`.
+At the **record root** (see below). In a git repository, **prefer tracking `.task/` in git**; do not add it to `.gitignore` by default. If an existing rule already ignores `.task/`, remove that rule unless repository policy or sensitive content requires it. Commit the record when it is created and at meaningful checkpoints (for example after a completed step or a decision) so older versions stay recoverable with `git log -p -- <record-dir>/` run from the record root. If the record must stay untracked, respect that and use local snapshots when needed. A second concurrent task in the same record root gets `.task/<slug>/`; two agents working on the same task share its single record and use the owner/worker protocol below. Other skills may keep their own subdirectories here — research keeps its sources under the record's `sources/`.
 
-**Point to the record from `AGENTS.md`.** Read the workspace root's `AGENTS.md` (create it if absent) and merge in a very short block, preserving its existing content. About two lines is enough: name the skill and say what to read first; do not copy rules, the plan, or status into it. For example:
+**Point to the record from `AGENTS.md`.** Read the **record root's** `AGENTS.md` (create it if absent) and merge in a very short block, preserving its existing content. About two lines is enough: name the skill and say what to read first; do not copy rules, the plan, or status into it. For example:
 
 ```markdown
-Task record (`task-record` skill): read the record matching your task first — `.task/PROGRESS.md`, or `.task/<slug>/PROGRESS.md` when the task has its own record — for the overall plan, completed steps, and current state. Goal, scope, and decisions: the record's `PLAN.md`; reusable findings: its `NOTES.md`. History: `git log -p -- .task/`.
+Task record (`task-record` skill): read the record matching your task first — `.task/PROGRESS.md`, or `.task/<slug>/PROGRESS.md` when the task has its own record — for the overall plan, completed steps, and current state. Goal, scope, and decisions: the record's `PLAN.md`; reusable findings: its `NOTES.md`. History: `git log -p -- <record-dir>/`.
 ```
 
-If the project keeps its instructions in another conventional file, add the pointer there instead. Update the pointer when the record moves; keep it focused on the entry and core files. When several records coexist, keep the pointer generic (covering `.task/PROGRESS.md` and `.task/<slug>/PROGRESS.md`) and do not add per-task pointer blocks.
+If the project keeps its instructions in another conventional file, add the pointer there instead. Update the pointer when the record moves; keep it focused on the entry and core files. When several records coexist, keep the pointer generic (covering `.task/PROGRESS.md` and `.task/<slug>/PROGRESS.md`) and do not add per-task pointer blocks. For a record rooted in a nested repository this file is the nested repository's own `AGENTS.md`, not the shared parent's; a workspace-level instruction file loaded for every task may carry one generic nested-repo line, without per-task records.
 
-**A record already exists elsewhere.** A root `PLAN.md`/`PROGRESS.md`, or an earlier agent's notes, that describe *this task* is the record — do not continue in place. Move it into the task's record directory before reading further (if the destination is ignored, remove the old tracked paths from the index too), then log the move. Files that are project documentation — a roadmap, a design doc, the README — are not task state and stay where they are.
+**A record already exists elsewhere.** A root `PLAN.md`/`PROGRESS.md`, or an earlier agent's notes, that describe *this task* is the record — do not continue in place. Move it into the task's record directory under its record root before reading further (if the destination is ignored, remove the old tracked paths from the index too), then log the move. Files that are project documentation — a roadmap, a design doc, the README — are not task state and stay where they are.
 
 **Other ledgers.** A plan-execution checklist, a research log, or a TODO file is not a substitute for the progress view and the resume path. Keep the record directory as the one place that says what the plan is, what is done, and where the task stands, and point at the other files instead of copying them.
+
+## Nested directories and multiple repositories
+
+The **workspace root** is the agent's shared workspace; it need not be a git repository. A task may run inside a nested directory that is its own git repository, while the agent's workspace is a common parent. The record follows the task's **owning repository**: the nearest git repository enclosing the task's working directory that lies inside the workspace. That repository's **main checkout** is the **record root** — where `.task/` lives.
+
+- **One repository inside the workspace.** Use its main checkout as the record root. A task in `workspace/api/` where `api` is its own repository records under `workspace/api/.task/` (or `.task/<slug>/`), not `workspace/.task/`. A nested repository wins over an enclosing parent repository.
+- **Find it.** From the task's working directory, run `git -C <task-dir> rev-parse --show-toplevel`. If that is a linked worktree, use the main checkout instead: the first entry from `git worktree list --porcelain`. The canonical record lives there; a linked worktree does not get its own authoritative `.task/` copy. Give workers the absolute record path from the record root.
+- **Fallback to the workspace root.** Use the workspace root as the record root when the task spans several repositories, or when the task directory is not inside a repository that is itself inside the workspace. A repository that encloses the workspace from above is not a record root.
+- **Namespaces.** Each record root has its own `.task/` namespace. A nested-repo task does not share `workspace/.task/` with other repositories or with workspace-level tasks.
+- **Pointer and resume.** Put the `AGENTS.md` pointer at the record root, not necessarily the workspace root. On resume, resolve the record root first, then read its pointer and match `<record-root>/.task/PROGRESS.md` or `<record-root>/.task/*/PROGRESS.md` against the slug and `PLAN.md` goal; do not scan sibling repositories. If a record for a nested-repo task sits at the wrong root, move it to the task repo's record root before continuing (see "A record already exists elsewhere").
 
 ## Concurrent and parallel work
 
@@ -112,7 +122,9 @@ The record owner keeps a state block at the top (below any unresolved `ACTION NE
 ```markdown
 ## State — 2026-12-19T22:56+0800
 
-- Workspace: /path/to/repo (branch, short HEAD)
+- Workspace: /path/to/workspace (branch, short HEAD when it is the record root)
+- Record root: /path/to/workspace/api (main checkout; branch, short HEAD)  # omit when same as Workspace
+- Task dirs: `src/`, `tests/` (relative to Record root; omit at the root)
 - Owner: <agent-id> — sole writer of this record
 - Owner-Epoch: 1
 - Lease-Expires: none | 2026-12-19T23:16+0800
@@ -132,6 +144,8 @@ The record owner keeps a state block at the top (below any unresolved `ACTION NE
 - [ ] 3. <current step>
 - [ ] 4. <remaining step>
 ```
+
+When `Record root:` is absent, `Workspace:` is the record root (the legacy and single-repository form); put the owning repo's branch and short HEAD there. When they differ, `Workspace:` names the shared parent and `Record root:` names the owning repo's main checkout with its branch and short HEAD for the identity check. `Task dirs:` is optional: list task working directories relative to the record root when they are not the record root itself.
 
 In a parallel task the State block belongs to the owner: list every active `Workers` assignment and journal there, and keep `Next action` as the owner's next action. A worker's write-ahead, status, and next action live in its own journal. Log entries that integrate worker results name the worker (for example `### … — worker-a — <what changed>`).
 
@@ -192,9 +206,9 @@ Concise means no repetition and no restating the code. It does not mean dropping
 
 If you were dispatched as a worker, start from your assignment and your journal: its `Next` is your next action, and the shared record is read-only to you. Do not create a record or edit shared files. If the record has an unresolved `ACTION NEEDED` block, stop and report it to your owner/coordinator before continuing. The numbered steps below are for the owner or a successor checking the record.
 
-1. Read the workspace `AGENTS.md` pointer, then the top of `PROGRESS.md`: an unresolved `ACTION NEEDED` block takes precedence — repeat its request to the user/coordinator and do not resume normal work. Otherwise read the state block and overall checklist first, log only as needed. Read `PLAN.md` for goal, scope, and decisions.
+1. Resolve the task's record root (see Nested directories and multiple repositories), read its `AGENTS.md` pointer, then the top of `PROGRESS.md`: an unresolved `ACTION NEEDED` block takes precedence — repeat its request to the user/coordinator and do not resume normal work. Otherwise read the state block and overall checklist first, log only as needed. Read `PLAN.md` for goal, scope, and decisions.
 2. Read `NOTES.md`: trust `verified` items provisionally, treat `unverified` ones as hypotheses, and re-test anything you are about to depend on.
-3. Check identity: directory, branch, and HEAD should match. If they do not, find the right checkout before touching anything.
+3. Check identity: the workspace root, record root, owning repo's branch, and short HEAD should match the State block (`Workspace` is the record root when no `Record root` line exists). If they do not, find the right checkout before touching anything.
 4. Check ownership: read `Owner`, `Owner-Epoch`, `Lease-Expires`, and `Workers`. The shared record is editable only by its owner; a worker's journal is editable only by that worker — everyone else, including the owner, treats it as read-only. A handoff is valid when the previous owner recorded it, or when the user or parent coordinator explicitly authorized it; if you are the authorized new owner, increment `Owner-Epoch`, record that authorization and its source in the State and log, and renew `Lease-Expires` before writing anything else. Before writing, confirm the current `Owner` and `Owner-Epoch` match the epoch you hold; if they changed, stop and treat the record as read-only. An expired lease alone is not authorization: without a valid recorded handoff or explicit user/coordinator authorization, escalate instead of taking over. Never take over based on a stale timestamp. A record with no `Owner` line uses the older single-writer model.
 5. Verify cheaply: `git status`/`diff`, existence of the files the block names, and rerun the recorded verification if it is quick. A clean tree is not evidence: broken work gets committed too.
 6. Reconcile: reality wins over the record. If you own the record, append a `reconciled:` entry naming the discrepancy and fix the block; otherwise report the discrepancy to the owner. Never delete an entry because it turned out to be wrong.
@@ -215,6 +229,8 @@ The owner ticks the completed steps in the overall checklist, puts the evidence 
 | "I'll write it once I have real progress" | A kill mid-step then leaves no pointer. Write ahead, not behind. |
 | "There's already a PROGRESS.md here" | Keep one source of truth: move it into the record directory before reading it further. |
 | "I'll keep `.task/` ignored out of habit" | In a git repo, track it unless repo policy or sensitive content forbids it. Git is cheaper and more complete than duplicate snapshots. |
+| "The workspace root is where `.task/` goes, even for a task in `api/`." | If one git repo inside the workspace owns the task, its main checkout is the record root: `workspace/api/.task/`, not `workspace/.task/`. The workspace root is only for multi-repo or out-of-repo tasks. |
+| "A linked worktree can own its own `.task/` copy." | The canonical record lives in the owning repo's main checkout; a linked worktree does not get its own authoritative `.task/`. Give workers the absolute record path. |
 | "The plan is already in `PLAN.md`" | `PROGRESS.md` must show the whole plan and which items are complete at a glance. |
 | "I'll snapshot at every phase close / line threshold" | Archive only when the record is both too long and no longer relevant. A phase close alone changes nothing. |
 | "Git log is enough to understand the present" | Old versions are history; keep the live plan, decisions, and pointers where a reader will see them. |
@@ -244,6 +260,9 @@ The owner ticks the completed steps in the overall checklist, puts the evidence 
 - `PROGRESS.md` has no overall plan checklist, or completed items disappear from it.
 - `AGENTS.md` is ignored, overwritten, or filled with the plan/status instead of a short pointer.
 - `.task/` is blanket-ignored in a git repo without a project or sensitivity reason.
+- A single nested-repo task recorded at the workspace root, or its pointer only at the workspace root.
+- A record (or worker journal) inside a linked worktree instead of the owning repo's main checkout.
+- A missing or wrong record-root identity when the record root differs from the workspace root.
 - A record's `archive/` duplicates history that git already tracks.
 - Archiving triggered by a closed phase or line count alone, without obsolete content.
 - Current, still-relevant plan, decision, or note content is dropped just to shorten the file.
