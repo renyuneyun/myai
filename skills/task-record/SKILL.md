@@ -11,15 +11,15 @@ description: Use before starting a multi-step task, and when resuming, taking ov
 
 ## When to Use
 
-**Test:** will losing the current context cost real work to reconstruct? If yes — a multi-step plan, work spanning sessions, several files or sources, delegated or parallel work (including agents in other worktrees), or a user who asked to track it — create `.task/PLAN.md` and `.task/PROGRESS.md` **before your first edit or command that changes anything**, and add the `AGENTS.md` pointer described below.
+**Test:** will losing the current context cost real work to reconstruct? If yes — a multi-step plan, work spanning sessions, several files or sources, delegated or parallel work (including agents in other worktrees), or a user who asked to track it — the owner creates `PLAN.md` and `PROGRESS.md` in the record directory (`.task/` or `.task/<slug>/`) **before the first edit or command that changes anything**, and adds the `AGENTS.md` pointer described below.
 
 Do it even when you expect to finish in this session. The record costs ten lines; the case it covers is the one where you are cut off mid-step.
 
-For parallel work, set up the record and worker journals before dispatching (see Concurrent and parallel work below).
+For parallel work, set up the record and worker assignments before dispatching (see Concurrent and parallel work below). If you were dispatched as a worker, do not create a record: use the record and journal paths in your assignment; the shared record is read-only to you.
 
 Already deep in such a task with no record? Start one now, from the current state, and mark the first entry `backfilled`.
 
-Already has a plan or progress file outside `.task/`? Move it in before you read it further — see Layout.
+Already has a plan or progress file outside `.task/`? Move it into the task's record directory (`.task/` or `.task/<slug>/`) before you read it further — see Layout.
 
 Not for: single-step edits and lookups that finish in one turn.
 
@@ -36,7 +36,9 @@ Not for: single-step edits and lookups that finish in one turn.
 └── archive/<YYYY-MM-DDTHHMM+0800>/  # only when git history is unavailable
 ```
 
-At the workspace root. In a git repo, **prefer tracking `.task/` in git**; do not add it to `.gitignore` by default. If an existing rule already ignores `.task/`, remove that rule unless repository policy or sensitive content requires it. Commit the record when it is created and at meaningful checkpoints (for example after a completed step or a decision) so older versions stay recoverable with `git log -p -- .task/`. If the record must stay untracked, respect that and use local snapshots when needed. A second concurrent task in one workspace gets `.task/<slug>/`; two agents working on the same task share its single record and use the owner/worker protocol below. Other skills may keep their own subdirectories here — research keeps its sources under `.task/sources/`.
+Paths inside a record (`PLAN.md`, `PROGRESS.md`, `NOTES.md`, `workers/`, `scripts/`, `archive/`) are relative to its directory. In commands below, `<record-dir>` means `.task/` or `.task/<slug>/`.
+
+At the workspace root. In a git repo, **prefer tracking `.task/` in git**; do not add it to `.gitignore` by default. If an existing rule already ignores `.task/`, remove that rule unless repository policy or sensitive content requires it. Commit the record when it is created and at meaningful checkpoints (for example after a completed step or a decision) so older versions stay recoverable with `git log -p -- <record-dir>/`. If the record must stay untracked, respect that and use local snapshots when needed. A second concurrent task in one workspace gets `.task/<slug>/`; two agents working on the same task share its single record and use the owner/worker protocol below. Other skills may keep their own subdirectories here — research keeps its sources under `.task/sources/`.
 
 **Point to the record from `AGENTS.md`.** Read the workspace root's `AGENTS.md` (create it if absent) and merge in a very short block, preserving its existing content. About two lines is enough: name the skill and say what to read first; do not copy rules, the plan, or status into it. For example:
 
@@ -46,32 +48,34 @@ Task record (`task-record` skill): read the record matching your task first — 
 
 If the project keeps its instructions in another conventional file, add the pointer there instead. Update the pointer when the record moves; keep it focused on the entry and core files. When several records coexist, keep the pointer generic (covering `.task/PROGRESS.md` and `.task/<slug>/PROGRESS.md`) and do not add per-task pointer blocks.
 
-**A record already exists elsewhere.** A root `PLAN.md`/`PROGRESS.md`, or an earlier agent's notes, that describe *this task* is the record — do not continue in place. Move it into `.task/` before reading further (if the destination is ignored, remove the old tracked paths from the index too), then log the move. Files that are project documentation — a roadmap, a design doc, the README — are not task state and stay where they are.
+**A record already exists elsewhere.** A root `PLAN.md`/`PROGRESS.md`, or an earlier agent's notes, that describe *this task* is the record — do not continue in place. Move it into the task's record directory before reading further (if the destination is ignored, remove the old tracked paths from the index too), then log the move. Files that are project documentation — a roadmap, a design doc, the README — are not task state and stay where they are.
 
-**Other ledgers.** A plan-execution checklist, a research log, or a TODO file is not a substitute for the progress view and the resume path. Keep `.task/` as the one place that says what the plan is, what is done, and where the task stands, and point at the other files instead of copying them.
+**Other ledgers.** A plan-execution checklist, a research log, or a TODO file is not a substitute for the progress view and the resume path. Keep the record directory as the one place that says what the plan is, what is done, and where the task stands, and point at the other files instead of copying them.
 
 ## Concurrent and parallel work
 
 **One record has one writer.** The record's **owner** (normally the coordinator or integrator) is the only agent that edits `PLAN.md`, `PROGRESS.md`, `NOTES.md`, and the `AGENTS.md` pointer. Parallel workers contribute through their own journals; they never edit the shared files — not even to append a log line.
 
-- **Set up before dispatch.** The owner adds `Owner: <agent-id>` and each assignment to `Workers:` in the State block, and creates each worker journal with the assignment, before launching workers. The assignment gives each worker its id, the record path, its step or scope, and its journal path.
-- **Worker journal.** Within the record, a worker owns only its own journal — `.task/workers/<agent-id>.md` (or `.task/<slug>/workers/<agent-id>.md`) — and appends to it. A journal has one writer: its worker. Record the assigned step/scope, worktree or branch, changed files, evidence, blockers, status, and next action there. A worker that finds extra work reports it to the owner instead of claiming it or editing the shared files.
+- **Set up before dispatch.** The owner adds `Owner: <agent-id>` and each assignment to `Workers:` in the State block before launching workers. Each assignment gives the worker its id, the absolute path to the canonical record directory, its step or scope, and its journal path (`<record-dir>/workers/<agent-id>.md`). The worker creates its journal there with the assignment as the first entry; the owner does not write it.
+- **Worker journal.** Within the record, a worker owns only its own journal while it works: `<record-dir>/workers/<agent-id>.md`. It appends (never rewrites) the assigned step/scope, worktree or branch, changed files, evidence, blockers, status, and next action. A journal has one writer: its worker. The journal lives in the canonical record directory at the absolute path from the assignment, not in a worktree-local `.task/`. A worker that finds extra work reports it to the owner instead of claiming it or editing the shared files.
 - **Integration.** The owner reads the journals, verifies the results, and updates the checklist, log, State, and `NOTES.md`. Name the worker and evidence in the log. The checklist stays the single source of truth; worker journals show work in flight.
-- **Separate tasks.** Two different tasks in one workspace each get their own `.task/<slug>/` record. There is no shared index file: the assignment names the slug, or a resuming agent lists `.task/*/PROGRESS.md` and matches the task against the State blocks.
-- **Worktrees and git.** A worker branch changes only its assigned files and its own journal. The owner merges the code first, then re-reads the record and integrates the worker's results. Parallel branches must not both edit the canonical record. If a record merge conflict occurs anyway, keep both sides' log entries and worker journals, rebuild the State block from current facts, and never resolve it by discarding one side.
-- **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record; the current owner records a handoff (`Owner:` changed plus a log entry) before another agent writes. While workers are active, the owner integrates their results rather than taking over their scope.
+- **Separate tasks.** Different tasks never share a record directory. A single task may use `.task/`; when another task is added, the second gets `.task/<slug>/` and the first may stay at `.task/`. There is no shared index file: the assignment names the record directory, or a resuming agent lists `.task/PROGRESS.md` and `.task/*/PROGRESS.md` and matches the task against the State blocks.
+- **Worktrees and git.** A worker's branch changes only its assigned work files; it does not carry the record or the journal (the journal lives at the record path from the assignment). The owner merges the code first, then re-reads the record and integrates the worker's results. Parallel branches must not both edit the canonical record. If a record merge conflict occurs anyway, keep both sides' log entries and worker journals, rebuild the State block from current facts, and never resolve it by discarding one side.
+- **Takeover.** A record with an active owner or workers is read-only to a fresh agent. Ownership is not inferred from timestamps or an idle-looking record. The current owner records a handoff (`Owner:` changed plus a log entry); when the owner is unreachable, the user or parent coordinator may authorize the handoff in the dispatch, and the new owner records that authorization in the State and log. An `agent-id` is a persistent role handle, not a session id; a handoff may reassign it. While workers are active, the owner integrates their results rather than taking over their scope.
 
 Each worker journal is append-only, for example:
 
 ```markdown
 ### 2026-12-19T23:10+0800 — worker-a — step 3
-- Status: active | blocked | done
+- Status: assigned | active | blocked | done
 - Scope: ...
 - Branch/worktree: ...
 - Changed: ...
 - Evidence: ...
 - Next: ...
 ```
+
+Use `assigned` before the worker starts, `active` while it works, `blocked` if it is waiting, and `done` when the worker has finished. The journal is authoritative for a worker's live status; the State block records the last status the owner saw.
 
 ## PLAN.md — intent and decisions
 
@@ -93,9 +97,9 @@ The record owner keeps a state block at the top, rewritten in place; then the **
 - Next action: <one executable action for the owner: the file or command, and the expected result>
 - Blockers: none | what is needed, and from whom
 - In flight: files being changed or commands being run right now (prefix with `<agent-id>` when parallel)
-- Reuse: `.task/NOTES.md` — <N items>, last checked <time>
+- Reuse: `NOTES.md` — <N items>, last checked <time>
 - Verified: <command> → <result> @ <time>
-- History: `git log -p -- .task/` | `.task/archive/<timestamp>/`
+- History: `git log -p -- <record-dir>/` | `archive/<timestamp>/`
 
 ## Plan
 
@@ -147,27 +151,29 @@ The owner writes this file; workers put candidate findings in their journals for
 
 **Notes drift.** Before relying on an item, re-test it cheaply — run the command, fetch the URL, open the file. If it no longer holds, add a dated `superseded` line saying what changed and the current truth. Do not silently delete or quietly use a stale item. Prune it only under the archiving rule below.
 
-Keep task-specific scripts in `.task/scripts/` and point at them here; do not paste code into the record. Installed tools still go in `.envs/` (see `env-isolation`).
+Keep task-specific scripts in the record's `scripts/` directory and point at them here; do not paste code into the record. Installed tools still go in `.envs/` (see `env-isolation`).
 
 ## History and archiving
 
-- **Use git first.** With the record tracked, git is the archive: commit at meaningful checkpoints, and commit the current version before pruning anything so the material about to leave the active file is reachable; read old versions with `git log -p -- .task/<file>`. Do not duplicate those versions under `.task/archive/`.
+- **Use git first.** With the record tracked, git is the archive: commit at meaningful checkpoints, and commit the current version before pruning anything so the material about to leave the active file is reachable; read old versions with `git log -p -- <record-dir>/<file>`. Do not duplicate those versions under the record's `archive/`.
 - **Merging parallel records.** Keep both sides' log entries and worker journals; rebuild the State block from current facts instead of discarding one side (see Concurrent and parallel work).
 - **Keep current truth live.** Plans, completed steps, decisions that explain the present, and current notes stay in the active files. When a specific earlier version still helps explain the current state, leave a durable pointer to it (commit and path, or snapshot path) in the `History` line or the relevant Decision — do not assume a reader will dig through git log.
 - **Archive only obsolete bulk.** Condense a record only when it is both too long to read in one pass **and** some of its content no longer applies to current work. Never archive merely because a phase closed or a line threshold was crossed. Keep the overall plan and completed status in `PROGRESS.md`; move out only stale log detail or superseded material. Apply the same rule to `PLAN.md` and `NOTES.md`.
-- **Fallback without git history.** If the record is untracked or git is unavailable, before removing obsolete material snapshot the affected active files into `.task/archive/<YYYY-MM-DDTHHMM+0800>/` and leave a pointer to it. Snapshots are never edited or deleted. Then rewrite the active files to current truth. Directory names use `date +%Y-%m-%dT%H%M%z` (no colon, filesystem-safe); timestamps inside files keep the `HH:MM` form.
+- **Fallback without git history.** If the record is untracked or git is unavailable, before removing obsolete material snapshot the affected active files into the record's `archive/<YYYY-MM-DDTHHMM+0800>/` and leave a pointer to it. Snapshots are never edited or deleted. Then rewrite the active files to current truth. Directory names use `date +%Y-%m-%dT%H%M%z` (no colon, filesystem-safe); timestamps inside files keep the `HH:MM` form.
 
 Concise means no repetition and no restating the code. It does not mean dropping the identity of a file, the reason for a decision, the whole plan/completion view, or the command that proved the step.
 
 ## Resuming (cold start)
 
+If you were dispatched as a worker, start from your assignment and your journal: its `Next` is your next action, and the shared record is read-only to you. Do not create a record or edit shared files. The numbered steps below are for the owner or a successor checking the record.
+
 1. Read the workspace `AGENTS.md` pointer, then `PROGRESS.md`: state block and overall checklist first, log only as needed. Read `PLAN.md` for goal, scope, and decisions.
 2. Read `NOTES.md`: trust `verified` items provisionally, treat `unverified` ones as hypotheses, and re-test anything you are about to depend on.
 3. Check identity: directory, branch, and HEAD should match. If they do not, find the right checkout before touching anything.
-4. Check ownership: read `Owner` and `Workers`. Unless you are the owner, treat the record and worker journals as read-only; do not take over from a stale timestamp — ownership changes only via a recorded handoff. A record with no `Owner` line uses the older single-writer model.
+4. Check ownership: read `Owner` and `Workers`. Unless you are the owner, treat the record and other workers' journals as read-only. A handoff is valid only when the previous owner recorded it, or when the user or parent coordinator authorized it and the record says so; never take over based on a stale timestamp. A record with no `Owner` line uses the older single-writer model.
 5. Verify cheaply: `git status`/`diff`, existence of the files the block names, and rerun the recorded verification if it is quick. A clean tree is not evidence: broken work gets committed too.
 6. Reconcile: reality wins over the record. Append a `reconciled:` entry naming the discrepancy, fix the block, and never delete an entry because it turned out to be wrong.
-7. Act on `Next action`. If it is now wrong, fix the block and log why before doing something else.
+7. If you own the record, act on `Next action`. If it is now wrong, fix the block and log why before doing something else.
 8. Do not redo work the checklist and log mark done. Do not reverse a recorded decision without a new decision entry saying why.
 
 ## Finishing
@@ -182,7 +188,7 @@ The owner sets `Position: complete`, ticks the completed steps in the overall ch
 | "I only have a few calls left; I'll record at the end" | Budget pressure is when the record matters most. |
 | "The code and git log show what I did" | They show what changed — not why, what was rejected, or what is half-done. Keep the intent and live state in the record; git preserves old versions. |
 | "I'll write it once I have real progress" | A kill mid-step then leaves no pointer. Write ahead, not behind. |
-| "There's already a PROGRESS.md here" | Keep one source of truth: move it into `.task/` before reading it further. |
+| "There's already a PROGRESS.md here" | Keep one source of truth: move it into the record directory before reading it further. |
 | "I'll keep `.task/` ignored out of habit" | In a git repo, track it unless repo policy or sensitive content forbids it. Git is cheaper and more complete than duplicate snapshots. |
 | "The plan is already in `PLAN.md`" | `PROGRESS.md` must show the whole plan and which items are complete at a glance. |
 | "I'll snapshot at every phase close / line threshold" | Archive only when the record is both too long and no longer relevant. A phase close alone changes nothing. |
@@ -194,7 +200,7 @@ The owner sets `Position: complete`, ticks the completed steps in the overall ch
 | "Running `date` costs a call I can't spare" | Put it in a shell call you are already making. Zero extra calls. |
 | "Any plausible time satisfies the format" | A fabricated time is worse than none: it makes stale state look fresh. |
 | "The notes say it works" | Notes drift. Check the item's time, re-test it, record the new result. |
-| "I'll paste the working script into the record" | Point at `.task/scripts/<file>`; pasted code goes stale and bloats the record. |
+| "I'll paste the working script into the record" | Point at `scripts/<file>` in the record; pasted code goes stale and bloats the record. |
 | "Two agents can both append to PROGRESS.md; git will merge it" | State and checklist are rewritten in place, so concurrent writers lose or corrupt each other's updates. Workers append to their own journals; only the owner writes the shared record. |
 | "It's only one log line — the worker can write it" | The shared record has one writer. The worker's entry belongs in its own journal; the owner integrates it. |
 | "The owner has not updated in a while — I'll take over" | Ownership is not inferred from timestamps or idle-looking state. Treat an active owner's record as read-only until a handoff is recorded. |
@@ -206,7 +212,7 @@ The owner sets `Position: complete`, ticks the completed steps in the overall ch
 - `PROGRESS.md` has no overall plan checklist, or completed items disappear from it.
 - `AGENTS.md` is ignored, overwritten, or filled with the plan/status instead of a short pointer.
 - `.task/` is blanket-ignored in a git repo without a project or sensitivity reason.
-- `.task/archive/` duplicates history that git already tracks.
+- A record's `archive/` duplicates history that git already tracks.
 - Archiving triggered by a closed phase or line count alone, without obsolete content.
 - Current, still-relevant plan, decision, or note content is dropped just to shorten the file.
 - An old version that explains the current state is left undiscoverable with no pointer.
