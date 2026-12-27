@@ -23,8 +23,7 @@ description: Use when running a long-duration research, co-development, or desig
 
 ## Bootstrap and adoption
 
-- **New program:** create the `task-record` record first; seed `PLAN.md` with initial goals/scope/decisions; write the first `RESEARCH_BRIEF.md` with goals and explicit assumptions; create `FEEDBACK_INBOX.md` (header + empty `## New feedback`) and announce its path; create `EXPLORATIONS.md` if work branches; start at iteration 001.
-- **Existing program with another layout:** inspect existing goals, findings, feedback, and experiment docs first. Preserve legacy files in place and synthesize current truth into `RESEARCH_BRIEF.md`/`PLAN.md` with pointers to them; mark gaps as assumptions. If feedback already exists elsewhere, archive pending comments verbatim into iteration 001 before pointing the user to the canonical `FEEDBACK_INBOX.md`. Register existing explorations/worktrees in `EXPLORATIONS.md`; move a legacy file only when its role clearly maps to a living or frozen file, recording the move and a durable pointer in `PLAN.md`. Old-layout docs remain historical evidence unless promoted. If a task-record already exists, migrate it per `task-record` first.
+For a new program or an existing project with another legacy layout, read `references/bootstrap-and-adoption.md` before creating or reorganizing files. Core rule: preserve legacy files in place, synthesize current truth into living files with pointers, and archive existing feedback verbatim before redirecting the user to `FEEDBACK_INBOX.md`.
 
 ## Record layout and authority
 
@@ -46,28 +45,11 @@ If `RESEARCH_BRIEF.md` conflicts with `PLAN.md`/`PROGRESS.md`, they win — fix 
 
 ## Living file formats
 
-**`RESEARCH_BRIEF.md`** — one-page target, updated every iteration:
+Templates and full field lists are in `references/file-formats.md`; use them when creating or updating files.
 
-```markdown
-# Research brief — <program>
-Updated: <timestamp>
-Status: <one line>
-## Agreed goal
-## Working assumptions
-- <explicit assumption> — why assumed; how to test/reverse
-## Current synthesis / findings
-- <finding with evidence link>
-## Decisions needed from you
-- <decision>: context; options; recommendation; safe default if user is silent
-## Next step
-## Pointers
-```
-
-**`FEEDBACK_INBOX.md`** — freeform user surface; announce this path in every review message. Intake: copy pending text **verbatim** to the iteration's `feedback.md` (channel/time), then reset the inbox to header + pointer + empty `## New feedback`. Archive first; re-read before clearing and preserve newly added lines. Record chat feedback likewise (verbatim or marked paraphrase + channel/time). Never delete unarchived text; pending text is not a decision.
-
-**`EXPLORATIONS.md`** — created when multiple/parallel or abandoned explorations exist; one row per exploration: id, question/hypothesis, status, owner/worker, workspace (worktree path + branch + base commit, or artifact dir), latest evidence/decision pointer, last update. Statuses: `active` (worked now), `parallel` (intentionally kept alongside another line), `paused` (deferred by choice/user absence), `blocked` (waiting on external input/dependency), `concluded` (enough evidence/decision, success or negative), `abandoned` (stopped without conclusion: dead end, superseded, or user-directed).
-
-**Iteration packets** — `iterations/NNN-YYYY-MM-DD-<slug>/REPORT.md` has the historical banner as its literal first line: `> HISTORICAL — NOT CURRENT. Current direction is in RESEARCH_BRIEF.md and PLAN.md.` Cover: feedback consumed (link `feedback.md`), goal snapshot, work done, findings/evidence links, decisions/assumptions, exploration changes, open decisions, next step. Record a **per-item disposition** for every consumed feedback item (e.g. applied, decision, assumption, queued, declined with reason, acknowledged) so nothing is silently dropped; keep routine detail brief and linked. `feedback.md` is the verbatim consumed feedback (note if none). One feedback-to-review cycle is one iteration; an autonomous continuation gets the next numbered packet labelled "no new user feedback" with its assumptions. Frozen packets are never rewritten.
+- **`RESEARCH_BRIEF.md`** — one-page current brief (agreed goal, explicit working assumptions, findings with evidence links, decisions needed with context/options/recommendation/safe default, next step, pointers). Update every iteration; on conflict `PLAN.md`/`PROGRESS.md` win and the brief is fixed.
+- **`FEEDBACK_INBOX.md`** — stable freeform user inbox; announce this path in every review message. Copy pending text **verbatim** into the iteration's `feedback.md` (channel/time), re-read before clearing, then reset to header + pointer + empty `## New feedback`. Never delete unarchived text; pending text is not a decision; record chat feedback likewise (verbatim or marked paraphrase + channel/time).
+- **Iteration packets** — `iterations/NNN-YYYY-MM-DD-<slug>/REPORT.md` begins with the literal first line `> HISTORICAL — NOT CURRENT. Current direction is in RESEARCH_BRIEF.md and PLAN.md.`, covers the fields in the reference, and records a **per-item disposition** for every consumed feedback item; `feedback.md` holds verbatim consumed feedback. One feedback-to-review cycle is one iteration; an autonomous continuation gets the next numbered packet labelled "no new user feedback" with its assumptions. Frozen packets are never rewritten.
 
 ## Iteration protocol
 
@@ -80,10 +62,12 @@ Status: <one line>
 
 ## Parallel explorations and worktrees
 
-- The canonical record lives in the owning repository's **main checkout**; linked worktrees never own `.task/`, `RESEARCH_BRIEF.md`, `FEEDBACK_INBOX.md`, or iterations; the user uses only the canonical record.
-- Code explorations use separate linked worktrees/branches, registered with path, branch, base commit, owner, status. Pure research artifacts go under `<record-dir>/explorations/<id>/` (or reserved worker output dir).
-- Follow task-record's single-writer owner/worker protocol: owner alone edits shared docs; a dispatched worker gets a fresh id and append-only journal at `<record-dir>/workers/<agent-id>.md`, reads living docs read-only, writes only its journal + assigned worktree/output. The owner never writes a worker journal; if the owner does the work itself, do not fabricate one — use register/artifacts/log. Owner integrates code before docs.
-- Outcomes: concluded → promote result to brief/plan/NOTES, mark concluded with evidence/commits; active/parallel → keep visible; paused/blocked → record what is awaited; abandoned → record reason, time, evidence/branch/artifact pointers. Before removing a worktree, record its branch, base, and latest commit in the register and preserve a recoverable branch/commit pointer; never silently delete an unrecorded exploration.
+Read `references/explorations.md` for exploration status meanings, workspace placement, and worktree cleanup. Core rules:
+
+- Canonical record lives in the owning repo's **main checkout**; linked worktrees never own `.task/`, living docs, or iterations; the user uses only the canonical record.
+- Code explorations use separate linked worktrees/branches registered with path, branch, base commit, owner, status; pure research artifacts go under `<record-dir>/explorations/<id>/` (or reserved worker output).
+- Follow task-record's single-writer owner/worker protocol: owner alone edits shared docs; dispatched workers get fresh ids and append-only journals at `<record-dir>/workers/<agent-id>.md`, read living docs read-only, write only journal + assigned worktree/output; owner never writes/fabricates worker journals and integrates code before docs.
+- Outcomes and cleanup: promote concluded results to brief/plan/NOTES; keep active/parallel visible; record paused/blocked waits; record abandoned reason/time/evidence pointers; record branch/base/latest commit and a recoverable pointer before removing any worktree; never silently delete an unrecorded exploration.
 - Independent programs keep their own `.task/<slug>/` and never edit this program's files; keep the repo `AGENTS.md` pointer generic per task-record.
 
 ## Autonomy, review, and disagreement
