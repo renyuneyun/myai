@@ -23,6 +23,8 @@ Status: <one line>
 - <decision>: context; options; recommendation; safe default if user is silent
 ## Next step
 ## Pointers
+- User guidance: USER_GUIDANCE.md
+- Feedback inbox: FEEDBACK_INBOX.md
 ```
 
 ## `<record-dir>/FEEDBACK_INBOX.md`
