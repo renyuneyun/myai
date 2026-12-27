@@ -34,6 +34,7 @@ All paths are under `<record-dir>` (`.task/` or `.task/<slug>/`). Living files s
 | `PLAN.md` | task-record: authoritative goal, scope, decisions |
 | `PROGRESS.md` | task-record: state, checklist, log |
 | `NOTES.md` | task-record: reusable know-how |
+| `USER_GUIDANCE.md` | user-owned goals/preferences/constraints; agent consults, append-mostly |
 | `RESEARCH_BRIEF.md` | living user-facing brief; must agree with `PLAN.md`/`PROGRESS.md` |
 | `FEEDBACK_INBOX.md` | stable user write surface for pending feedback |
 | `EXPLORATIONS.md` | living exploration register (when multiple/parallel or abandoned explorations exist) |
@@ -41,20 +42,21 @@ All paths are under `<record-dir>` (`.task/` or `.task/<slug>/`). Living files s
 | `explorations/<id>/` | optional per-exploration artifacts |
 | `sources/`, `workers/`, `scripts/`, `archive/` | task-record / research-rules |
 
-If `RESEARCH_BRIEF.md` conflicts with `PLAN.md`/`PROGRESS.md`, they win — fix the brief. Keep detail where it lives: current truth in the brief/plan, state/checklist in `PROGRESS.md`, evidence in `sources/`/`explorations/`, frozen summaries + dispositions in `iterations/`; link instead of duplicating. Iteration packets are concise deliverables that never replace task-record logs or `sources/`.
+If `RESEARCH_BRIEF.md` conflicts with `PLAN.md`/`PROGRESS.md`, they win — fix the brief. `USER_GUIDANCE.md` is user-owned and authoritative for stated goals/preferences; `PLAN.md`/`PROGRESS.md` govern operational plan/state. Surface guidance/plan/evidence conflicts in the brief decision queue; the agent appends dated entries to `USER_GUIDANCE.md` and never silently rewrites user text (`references/user-guidance.md`). Keep detail where it lives: current truth in brief/plan, state/checklist in `PROGRESS.md`, evidence in `sources/`/`explorations/`, frozen summaries/dispositions in `iterations/`; link instead of duplicating. Iteration packets never replace task-record logs or `sources/`.
 
 ## Living file formats
 
 Templates and full field lists are in `references/file-formats.md`; use them when creating or updating files.
 
+- **`USER_GUIDANCE.md`** — user-owned goals/preferences/constraints/standing directions; consult before planning/review; append confirmed user updates with source/time, preserve wording/edits, never silently rewrite; conflicts go to the brief decision queue (`references/user-guidance.md`).
 - **`RESEARCH_BRIEF.md`** — one-page current brief (agreed goal, explicit working assumptions, findings with evidence links, decisions needed with context/options/recommendation/safe default, next step, pointers). Update every iteration; on conflict `PLAN.md`/`PROGRESS.md` win and the brief is fixed.
 - **`FEEDBACK_INBOX.md`** — stable freeform user inbox; announce this path in every review message. Copy pending text **verbatim** into the iteration's `feedback.md` (channel/time), re-read before clearing, then reset to header + pointer + empty `## New feedback`. Never delete unarchived text; pending text is not a decision; record chat feedback likewise (verbatim or marked paraphrase + channel/time).
 - **Iteration packets** — `iterations/NNN-YYYY-MM-DD-<slug>/REPORT.md` begins with the literal first line `> HISTORICAL — NOT CURRENT. Current direction is in RESEARCH_BRIEF.md and PLAN.md.`, covers the fields in the reference, and records a **per-item disposition** for every consumed feedback item; `feedback.md` holds verbatim consumed feedback. One feedback-to-review cycle is one iteration; an autonomous continuation gets the next numbered packet labelled "no new user feedback" with its assumptions. Frozen packets are never rewritten.
 
 ## Iteration protocol
 
-1. **Intake:** read living files; archive pending inbox/chat feedback verbatim into the iteration packet; triage directives, corrections, answers, questions/ideas, ambiguity. Feedback may arrive late or cite an older report — reconcile against current living state, not an old snapshot.
-2. **Reconcile:** record explicit guidance in `PLAN.md` Decisions with time + source (`user-directed`, `evidence`); use `agent-assumption` only for a reversible operating choice made on agent judgment (e.g., a safe default). Silence is not approval: only explicit feedback changes agreed goals; uncommented areas keep prior goals while bounded aligned exploration continues. Hedged/ambiguous guidance stays a Working assumption in `RESEARCH_BRIEF.md`, not a decision. Newest explicit guidance wins; if feedback targets an older report or already-superseded instruction, note that and apply only what fits current state. Handle conflicts under Disagreement.
+1. **Intake:** read living files including `USER_GUIDANCE.md`; archive pending inbox/chat feedback verbatim into the iteration packet; triage directives, corrections, answers, questions/ideas, ambiguity. Feedback may arrive late or cite an older report — reconcile against current living state, not an old snapshot.
+2. **Reconcile:** record explicit guidance in `PLAN.md` Decisions with time + source (`user-directed`, `evidence`); use `agent-assumption` only for a reversible operating choice made on agent judgment (e.g., a safe default). Durable user goals/preferences from feedback append to `USER_GUIDANCE.md` with source/time and feedback pointer; never silently rewrite it; surface guidance conflicts in the brief queue (`references/user-guidance.md`). Silence is not approval: only explicit feedback changes agreed goals; uncommented areas keep prior goals while bounded aligned exploration continues. Hedged/ambiguous guidance stays a Working assumption in `RESEARCH_BRIEF.md`, not a decision. Newest explicit guidance wins; if feedback targets an older report or already-superseded instruction, note that and apply only what fits current state. Handle conflicts under Disagreement.
 3. **Plan:** choose highest-value aligned work — user-commented items and bounded proactive exploration; write ahead in `PROGRESS.md`/`EXPLORATIONS.md`.
 4. **Work:** use `research-rules` for online sources; follow task-record write-ahead/checkpoint rules; isolate explorations below.
 5. **Synthesize:** update living files; freeze `REPORT.md`/`feedback.md`; send a concise review message (direction, delta, decisions needed with recommendation + safe default, next step, paths).
@@ -90,6 +92,7 @@ Read `references/explorations.md` for exploration status meanings, workspace pla
 | "User said delete, so delete the evidence." | Preserve evidence; queue irreversible/contradictory changes and raise concern. |
 | "I did it, so I'll write worker-b's journal." | Worker journals belong only to dispatched workers; owner work uses register/artifacts/log. |
 | "The worker can update the living brief." | Shared docs have one writer: the owner; workers write only journal + reserved output. |
+| "User guidance is stale; rewrite it to match current plan." | Append a dated superseding entry + pointer; document conflict, never silently edit user text. |
 | "Any question needs `ACTION NEEDED`/blocked record." | Content decisions go in the brief queue; keep safe work moving. |
 | "I'll ask the user to review all items." | Report routine items; surface only blocking decisions with recommendation + default. |
 | "Rewrite the old report for the new direction." | Frozen history stays untouched; supersede through living docs + a new packet. |
@@ -100,6 +103,7 @@ Read `references/explorations.md` for exploration status meanings, workspace pla
 - Feedback cleared without archived verbatim copy, or processed feedback left only in the inbox.
 - No frozen `REPORT.md`, or a frozen packet/old report was rewritten.
 - Hedged/ambiguous feedback recorded as a decision, or silence treated as approval.
+- `USER_GUIDANCE.md` silently rewritten/deleted, or guidance/plan/evidence conflicts hidden.
 - Irreversible action or evidence deletion from contradictory feedback without raising concern/queuing.
 - `.task/`/living docs inside a worktree; owner wrote a worker journal or worker edited shared docs.
 - Abandoned exploration deleted before recording reason/evidence pointers.

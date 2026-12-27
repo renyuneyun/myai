@@ -2,6 +2,10 @@
 
 All paths below are under `<record-dir>` (`.task/` or `.task/<slug>/`, from `task-record`), never the workspace root. Use these skeletons when creating or updating the living and frozen files. `PLAN.md`, `PROGRESS.md`, `NOTES.md`, and source indexing follow `task-record` and `research-rules`.
 
+## `<record-dir>/USER_GUIDANCE.md`
+
+See `user-guidance.md` for ownership/update rules and the template.
+
 ## `<record-dir>/RESEARCH_BRIEF.md`
 
 One-page target, updated every iteration; on conflict, `PLAN.md`/`PROGRESS.md` win and the brief is corrected.
