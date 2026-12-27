@@ -30,6 +30,7 @@ myai/
     ├── env-isolation/
     ├── github-issues/
     ├── research-rules/
+    ├── supervised-research/
     └── task-record/
 ```
 
