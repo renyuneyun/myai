@@ -1,0 +1,10 @@
+# Skill authoring lessons
+
+Lessons from maintaining skills in this repository. Read before editing a skill here.
+
+- **Tested wording is behavior.** In discipline/process skills, exact hot-path wording and deliberate repetition shape agent behavior (for example "a checkpoint is a progress report, not a stop gate" and `Needs your attention` only for real decisions/blockers). Do not tighten or paraphrase tested rules just to lower a word count; change them only when fresh-agent testing shows compliance is preserved.
+- **Keep obligations in the hot path; move details to references.** Put templates, edge cases, and long protocols in topic-specific `references/` files linked from the relevant section, but keep the critical obligations and boundaries visible in `SKILL.md` — even when some detail is repeated in a reference. An agent should not have to open a reference mid-task to discover the rule it must follow.
+- **Word count is a guardrail, not a goal.** Generic brevity targets are for small skills; complex multi-session skills can reasonably be longer. Keep a cap to prevent drift, but prefer clarity and tested compliance over shaving words. If trimming is needed, remove exact duplication or move cold-path detail — do not remove nuance.
+- **Express rules conditionally when legitimate exceptions exist.** Prefer observable predicates ("continue while a safe aligned next step remains; stop on …") over absolute prohibitions, and list the legitimate exceptions explicitly so agents can exercise judgment without inventing loopholes.
+- **Verify skill edits empirically.** Run the static checker and fresh-agent baseline/after scenarios. Preserve existing passing behavior when refactoring; a shorter skill that changes behavior is a regression.
+- **Keep durable user-facing state in files, not chat.** Important current truth, decisions, and items needing user attention belong in the canonical record file (with timestamps and self-contained context/pointers); chat messages mirror or notify, never become the only place to find them.

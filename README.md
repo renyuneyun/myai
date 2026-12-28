@@ -25,7 +25,8 @@ myai/
 │   └── opencode/
 │       └── worktree.jsonc
 ├── instructions/
-│   └── AGENTS.md      # reference snippet; not deployed
+│   ├── AGENTS.md      # reference snippet; not deployed
+│   └── skill-authoring.md  # lessons for maintaining skills here
 └── skills/            # first-party skills only, one directory each
     ├── env-isolation/
     ├── github-issues/
