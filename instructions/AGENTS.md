@@ -19,21 +19,34 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
 
 ## Task records
 
-- For any task with more than one step, load the `task-record` skill **before**
-  the first change, and keep the task's `PLAN.md` and `PROGRESS.md` current
-  under the task's record root (`.task/` or `.task/<slug>/` for a task with its
-  own record), including the overall plan and completed steps in `PROGRESS.md`.
+- Load the `task-record` skill when a task needs a durable record: the user
+  asks to track or hand off progress; you are resuming or taking over an
+  existing `.task/` record; work is split across agents or worktrees; the task
+  is long-running or cross-session and could be interrupted or compacted before
+  git/tests/project docs preserve its intent and state; or another active skill
+  requires it. Routine single-session software changes — even multi-file ones —
+  do not need a record unless the user asks. When it applies, load the skill
+  **before the first change** and keep the task's `PLAN.md` and `PROGRESS.md`
+  current under the task's record root (`.task/` or `.task/<slug>/` for a task
+  with its own record), including the overall plan and completed steps in
+  `PROGRESS.md`.
 - The record root is the main checkout of the single git repo inside the
   workspace that owns the task, so a nested repo uses that repo's `.task/`
   rather than the shared workspace root. Use the workspace root only when the
   task spans repositories or has no owning repository inside the workspace
   (including when only an enclosing repo above the workspace exists). In a
   linked worktree, the canonical record stays in the repo's main checkout.
-- This is the only reliable trigger: the skill list alone is scanned too
-  selectively for bookkeeping skills to be picked up automatically.
-- Prefer tracking `.task/` in git and commit it at meaningful checkpoints so
-  old versions live in git history. Do not add `.task/` to `.gitignore` unless
-  repository policy or sensitive content requires it.
+- These explicit conditions are the reliable trigger for loading it: the skill
+  list alone is scanned too selectively for bookkeeping skills to be picked up
+  automatically.
+- Keep new records out of an existing git repo's history by default: add
+  `.task/` to `.gitignore` if it is not already ignored (do not hide it in
+  `.git/info/exclude`) and leave the record uncommitted. Default to tracking
+  new records too when the repo already tracks task records (`git ls-files
+  .task` is non-empty), or when the user/project asks or the record is the
+  deliverable; then commit the record at meaningful checkpoints. In a
+  workspace with no git repo that this task will not turn into a repo, use a
+  git repo inside `.task/` for record history.
 - While a record exists, merge a very short pointer into the record root's
   `AGENTS.md` (or equivalent): name the skill, point to the matching record
   (`.task/PROGRESS.md`, or `.task/<slug>/PROGRESS.md` when the task has its
