@@ -8,28 +8,70 @@ See `user-guidance.md` for ownership/update rules and the template.
 
 ## `<record-dir>/RESEARCH_BRIEF.md`
 
-One-page target, updated every iteration; on conflict, `PLAN.md`/`PROGRESS.md` win and the brief is corrected.
+One-page current brief and the **single durable user-facing review surface** — the user always knows to check this file for current truth and anything needing them. Update every iteration; on conflict, `PLAN.md`/`PROGRESS.md` win and the brief is corrected. Keep these fixed top sections in order:
 
 ```markdown
 # Research brief — <program>
 Updated: <timestamp>
-Status: <one line>
+Status: <No reply needed — continuing with X. | No reply needed — stopped at checkpoint: <reason>; next: X. | Needs your attention — <one-line waiting decision/blocker>. | Goal met — no reply needed.>
+
+## Needs your attention
+- **<YYYY-MM-DDTHH:MM±HHMM> — <short title>** — Status: Waiting for you | Proceeding on safe default (reply to veto)
+  - Context: <1–2 sentences; concrete example if useful; define shorthand>
+  - Question / decision: <direct question or what the user decides>
+  - Options: <...>
+  - Recommendation: <...>
+  - Safe default: <...> (or: none — waiting)
+  - Details recorded: `<path>#<section>`   # when detail already exists; otherwise inline above
+
+(or: **None — nothing blocking.**)
+
+## FYI / proceeding on assumptions
+- **<YYYY-MM-DDTHH:MM±HHMM> — <item>** — Status: <finding | proceeding on assumption>; action: <what the agent is doing>; reverse: <how/when to change>; details: `<path>#<section>`
+
+(or: None.)
+
 ## Agreed goal
 ## Working assumptions
-- <explicit assumption> — why assumed; how to test/reverse
 ## Current synthesis / findings
-- <finding with evidence link>
-## Decisions needed from you
-- <decision>: context; options; recommendation; safe default; agent <proceeding on safe default as reversible assumption | waiting>
-## Next step
+## Next step / resume action
 ## Pointers
 - User guidance: USER_GUIDANCE.md
 - Feedback inbox: FEEDBACK_INBOX.md
 ```
 
+Rules:
+
+- `Needs your attention` holds only real decisions, blockers, or open questions requiring user input/awareness. Never put routine findings, plain FYI, or "no blocking decisions" there. `Waiting for you` means blocked with no safe default; `Proceeding on safe default (reply to veto)` is a disclosed reversible default for a real decision.
+- Every attention item is self-contained and timestamped: context, direct question, options, recommendation, safe default, status, and exact details pointer when detail already exists.
+- `FYI / proceeding on assumptions` holds non-blocking findings and reversible working assumptions the agent is acting on; each item is timestamped and states the action and reverse/change condition. Working-assumption detail also stays in `## Working assumptions` without full duplication.
+- When context/evidence is already recorded elsewhere, mark it explicitly with exact file path + section/anchor inside the item; a generic "see brief" or link label is not enough. Keep enough inline context that the item is understandable without opening the file.
+- Keep brief and chat status wording aligned with `PROGRESS.md` State. Remove resolved attention items from the brief front page; disposition them in the report/`PLAN.md`.
+
 ## Review message to the user
 
-Clearly mark the major points, and put items needing attention first (decisions, blockers, open questions). Then give concise sections for direction, delta/evidence, next step, and pointers/paths. The same clearly marked structure applies in chat replies and `RESEARCH_BRIEF.md`; report routine work without asking approval and keep logs/evidence linked rather than dumped.
+The brief is canonical; chat is the notification/pointer layer and must mirror the same status line and each attention item self-contained (not just a link). Use the same structure in chat replies and `RESEARCH_BRIEF.md`:
+
+```markdown
+<one top status line: `No reply needed — continuing with <X>.` | `No reply needed — stopped at checkpoint: <legitimate reason>; next action: <X>.` | `Needs your attention — <waiting decision/blocker>.` | `Goal met — no reply needed.`>
+
+**Needs your attention**
+- **<YYYY-MM-DDTHH:MM±HHMM> — <title>** — Status: Waiting for you | Proceeding on safe default (reply to veto)
+  Context: ...; Decision: ...; Options: ...; Recommendation: ...; Safe default: ...; Details recorded: `<path>#<section>`.
+
+(or **Needs your attention:** None — nothing blocking.)
+
+**FYI / proceeding on assumptions**
+- **<YYYY-MM-DDTHH:MM±HHMM> — <item>** — <action / reverse / pointer>
+
+**Direction**
+**Delta / evidence**
+**Next step / resume action**
+**Pointers**
+```
+
+- Every attention item appears in both brief and chat with the same timestamp, status, concrete context (define shorthand; concrete example if helpful; optional small figure only when it clarifies), direct question, options, recommendation, safe default, and explicit details pointer.
+- Do not ask for approval of routine work; findings/assumptions without a user decision go under `FYI / proceeding on assumptions`. The top status line must match the stop/continue rule (`autonomy.md`): never imply a decision is needed when continuing or when stopping at a checkpoint due to a limit/cadence.
 
 ## `<record-dir>/FEEDBACK_INBOX.md`
 

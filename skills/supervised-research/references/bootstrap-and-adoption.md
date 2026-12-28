@@ -9,7 +9,7 @@ All living/frozen paths below live under `<record-dir>` (the `task-record` recor
 1. Create the `task-record` record first (resolve its record root and add the short `AGENTS.md` pointer).
 2. Seed `<record-dir>/PLAN.md` with the user's initial goals, scope, constraints, and decisions.
 3. Create `<record-dir>/USER_GUIDANCE.md` from `user-guidance.md` with the user's stated goals/preferences/constraints; keep it user-owned and append-mostly.
-4. Write `<record-dir>/RESEARCH_BRIEF.md` from the template in `file-formats.md`: agreed goal, explicit working assumptions, current synthesis (may say "no findings yet"), decisions needed, and next step.
+4. Write `<record-dir>/RESEARCH_BRIEF.md` from the template in `file-formats.md`: status line, `Needs your attention` (or None), `FYI / proceeding on assumptions`, agreed goal, explicit working assumptions, current synthesis (may say "no findings yet"), and next step.
 5. Create `<record-dir>/FEEDBACK_INBOX.md` with its header and an empty `## New feedback`; announce its exact path to the user (and point to `USER_GUIDANCE.md` as the durable user-owned file).
 6. Create `<record-dir>/EXPLORATIONS.md` if work branches or explorations are already planned; otherwise create it when the first parallel/abandoned exploration appears.
 7. Start at `<record-dir>/iterations/001-...`.
