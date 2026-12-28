@@ -19,7 +19,7 @@ myai/
 ├── THIRD-PARTY.md     # index of upstream skills, never their content
 ├── deploy.sh          # link skills/ into installed agents, apply config
 ├── .gitignore
-├── AGENTS.md          # pointer to the task-record entry and core files
+├── AGENTS.md          # repo agent guide
 ├── config/
 │   ├── apply.py       # merge repo config fragments into global tool config
 │   └── opencode/

@@ -47,11 +47,21 @@ rules in them. Copy the sections you want into a project's `AGENTS.md` /
   deliverable; then commit the record at meaningful checkpoints. In a
   workspace with no git repo that this task will not turn into a repo, use a
   git repo inside `.task/` for record history.
-- While a record exists, merge a very short pointer into the record root's
-  `AGENTS.md` (or equivalent): name the skill, point to the matching record
-  (`.task/PROGRESS.md`, or `.task/<slug>/PROGRESS.md` when the task has its
-  own record) first, and name the other core files. Do not copy status or the
-  plan there.
+- While a tracked record exists (or in a no-git workspace), merge a very short
+  pointer into the record root's `AGENTS.md` (or equivalent): name the skill,
+  point to the matching record (`.task/PROGRESS.md`, or
+  `.task/<slug>/PROGRESS.md` when the task has its own record) first, and name
+  the other core files. Do not copy status or the plan there. For a
+  local/untracked record inside an existing git repo (including linked-worktree
+  tasks), do not add `.task` to `AGENTS.md`; resume discovery checks `.task/`
+  at the record root directly.
+- Every active file in `.task/` starts with a visible record stamp: update
+  time, tracking mode, root/task paths, branch, and full commit ID(s). Update
+  it on each rewrite (worker journals stamp once and add head/time per
+  appended entry). For linked-worktree tasks keep the local record in the main
+  checkout's `.task/`, never in the worktree or its commits. After rebase,
+  amend, reset, cherry-pick, squash, or branch rename, update stamps/State and
+  log old→new commit IDs in a `reconciled:` entry; keep old entries.
 - For parallel agents, follow the skill's owner/worker rules: one owner writes
   the shared record; workers own their journals; archiving and takeover follow
   the same skill.
