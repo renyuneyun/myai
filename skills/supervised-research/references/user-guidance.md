@@ -17,7 +17,7 @@ It does not replace `<record-dir>/PLAN.md` (agent-maintained operational decisio
 ## Consultation and disagreements
 
 - `USER_GUIDANCE.md` is authoritative for the user's stated intent/preferences; `PLAN.md`/`PROGRESS.md` are authoritative for operational plan/state/decisions. They should agree; surface conflicts instead of silently resolving them.
-- If guidance conflicts internally, with `PLAN.md`, with evidence, or with older legacy docs: document both sides with dates/sources in the `RESEARCH_BRIEF.md` decision queue and review message, include a recommendation and safe default, do not edit the user file, and keep other safe threads moving.
+- If guidance conflicts internally, with `PLAN.md`, with evidence, or with older legacy docs: document both sides with dates/sources in the `RESEARCH_BRIEF.md` decision queue and review message, include a recommendation, safe default, and whether the agent proceeds or waits, do not edit the user file, and keep other safe threads moving.
 - The user may override evidence: record a `user-directed` decision in `PLAN.md` with risk/revisit condition, keep evidence linked, and surface later regressions at the next checkpoint. If the user then amends a preference, append/update the guidance entry with a pointer to the superseded one.
 - Follow `task-record` for ownership/lease escalation; content/guidance disagreements use the brief decision queue, not a whole-record freeze.
 

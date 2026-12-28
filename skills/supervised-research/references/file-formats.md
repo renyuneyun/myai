@@ -20,12 +20,16 @@ Status: <one line>
 ## Current synthesis / findings
 - <finding with evidence link>
 ## Decisions needed from you
-- <decision>: context; options; recommendation; safe default if user is silent
+- <decision>: context; options; recommendation; safe default; agent <proceeding on safe default as reversible assumption | waiting>
 ## Next step
 ## Pointers
 - User guidance: USER_GUIDANCE.md
 - Feedback inbox: FEEDBACK_INBOX.md
 ```
+
+## Review message to the user
+
+Clearly mark the major points, and put items needing attention first (decisions, blockers, open questions). Then give concise sections for direction, delta/evidence, next step, and pointers/paths. The same clearly marked structure applies in chat replies and `RESEARCH_BRIEF.md`; report routine work without asking approval and keep logs/evidence linked rather than dumped.
 
 ## `<record-dir>/FEEDBACK_INBOX.md`
 

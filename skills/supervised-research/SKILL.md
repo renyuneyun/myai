@@ -59,7 +59,7 @@ Templates and full field lists are in `references/file-formats.md`; use them whe
 2. **Reconcile:** record explicit guidance in `PLAN.md` Decisions with time + source (`user-directed`, `evidence`); use `agent-assumption` only for a reversible operating choice made on agent judgment (e.g., a safe default). Durable user goals/preferences from feedback append to `USER_GUIDANCE.md` with source/time and feedback pointer; never silently rewrite it; surface guidance conflicts in the brief queue (`references/user-guidance.md`). Silence is not approval: only explicit feedback changes agreed goals; uncommented areas keep prior goals while bounded aligned exploration continues. Hedged/ambiguous guidance stays a Working assumption in `RESEARCH_BRIEF.md`, not a decision. Newest explicit guidance wins; if feedback targets an older report or already-superseded instruction, note that and apply only what fits current state. Handle conflicts under Disagreement.
 3. **Plan:** choose highest-value aligned work — user-commented items and bounded proactive exploration; write ahead in `PROGRESS.md`/`EXPLORATIONS.md`.
 4. **Work:** use `research-rules` for online sources; follow task-record write-ahead/checkpoint rules; isolate explorations below.
-5. **Synthesize:** update living files; freeze `REPORT.md`/`feedback.md`; send a concise review message (direction, delta, decisions needed with recommendation + safe default, next step, paths).
+5. **Synthesize:** update living files; freeze `REPORT.md`/`feedback.md`; send a concise review message with clearly marked major points and attention/decisions first (direction, delta, next step, paths).
 6. **Continue or wait:** continue aligned reversible work and renew the lease when continuing; if paused with no safe unblocked work, set `Lease-Expires: none` per task-record.
 
 ## Parallel explorations and worktrees
@@ -74,11 +74,13 @@ Read `references/explorations.md` for exploration status meanings, workspace pla
 
 ## Autonomy, review, and disagreement
 
-- **Proceed without asking:** reversible, local, low/moderate-cost work aligned with the agreed goal — verification, analysis, drafts, isolated experiments, records, option briefs.
-- **Pause that thread and queue a decision:** goal/scope change, irreversible/external/public actions (delete, publish, send, push, spend), high-cost/long-running work, conflict with explicit guidance/agreed goals, or user-reserved decisions. Keep other safe threads moving.
-- Keep proactive exploration bounded and aligned; default to few active explorations; do not multiply threads without user appetite. Prefer a reversible assumption for ambiguous feedback; ask if interpretations diverge materially.
-- **Limited review time:** default surface is `RESEARCH_BRIEF.md` + latest `REPORT.md` + concise chat summary; logs, journals, sources, experiments stay linked. Report routine work; do not ask approval for it. Batch only blocking/high-value decisions, each with recommendation + safe default (or state that the agent waits). Record content decisions in the brief's decision queue and `PROGRESS.md` State (`Blockers`/`Position`/`Next action` as appropriate); use task-record's `ACTION NEEDED`/read-only block for ownership/lease anomalies or explicit blocking escalation — do not freeze the whole record when one thread awaits a content decision.
-- **User may be wrong / regressions:** preserve evidence; put the concern with evidence + recommendation in the next review message and `RESEARCH_BRIEF.md` decision queue (not only logs), keeping other safe threads moving. A clear reversible user-directed change is executed, marked `user-directed` in `PLAN.md` with risk/revisit condition, and superseded decision/evidence stays linked. If irreversible, costly, or breaking agreed goals/evidence, pause that thread and ask before acting. Surface later regressions proactively; never silently obey, ignore, delete evidence, or quietly revert.
+**Default: keep safe aligned work moving without asking; user absence is normal** (`references/autonomy.md`).
+
+- **Proceed without asking:** in-scope, reversible, bounded-impact work — verification, analysis, drafts, local experiments, records, option briefs, agreed continuation lines. Reversible includes recoverable files (e.g. prior content committed in git or backed up); git does not protect untracked files, uncommitted edits, or external side effects.
+- **Ask/pause only when necessary:** goal/scope/priority change; conflict with explicit guidance or a user-reserved decision; irreversible/external/public/spend action; material budget/access limit; materially divergent interpretation. Pause only that thread; keep other safe threads moving. Keep proactive exploration bounded (few active).
+- **Safe defaults:** queued decisions list context, options, recommendation, safe default, and whether the agent proceeds or waits. A reversible, in-scope, bounded safe default may proceed as an explicit `agent-assumption`/Working assumption with how to reverse; never call it `user-directed` or treat silence as approval of goals. Otherwise wait on that thread.
+- **Stop/review:** continue while the next step adds real value; stop when goal met/exhausted, blocked without a safe default, budget hit, or only marginal work remains. Review output: clearly marked major sections, **Needs your attention** first; report routine work; batch only blocking/high-value decisions with recommendation + safe default (or state waiting). Review surface: `RESEARCH_BRIEF.md` + latest `REPORT.md` + concise chat summary; link logs/evidence. Put content decisions in the brief queue + `PROGRESS.md` State; task-record `ACTION NEEDED`/read-only is only for ownership/lease anomalies or explicit blocking escalation — don't freeze the record for a content decision.
+- **User may be wrong / regressions:** preserve evidence; put the concern with evidence + recommendation in the next review message and brief decision queue (not only logs), keeping other safe threads moving. Execute clear reversible user-directed changes as `user-directed` in `PLAN.md` with risk/revisit condition; pause irreversible, costly, or goal-breaking changes and ask. Never silently obey, ignore, delete evidence, or quietly revert.
 
 ## Common mistakes and rationalizations
 
@@ -104,7 +106,7 @@ Read `references/explorations.md` for exploration status meanings, workspace pla
 - No frozen `REPORT.md`, or a frozen packet/old report was rewritten.
 - Hedged/ambiguous feedback recorded as a decision, or silence treated as approval.
 - `USER_GUIDANCE.md` silently rewritten/deleted, or guidance/plan/evidence conflicts hidden.
-- Irreversible action or evidence deletion from contradictory feedback without raising concern/queuing.
+- Irreversible action/evidence deletion without concern/queuing, or untracked/uncommitted files treated as recoverable.
 - `.task/`/living docs inside a worktree; owner wrote a worker journal or worker edited shared docs.
 - Abandoned exploration deleted before recording reason/evidence pointers.
-- Review dumps raw logs or asks approval for routine work; safe work stalled while user is away.
+- Review dumps raw logs or asks approval for routine work; safe work stalled on reversible defaults while user is away; silence treated as approval of goals.
